@@ -26,6 +26,7 @@ import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-context";
 import PricingPlans from "@/components/pricing-plans";
 import { TradingViewChart } from "@/components/tradingview-chart";
+import { ReadyPipsSignalPanel } from "@/components/readypips-signal-panel";
 import { useToast } from "@/hooks/use-toast";
 
 const SYMBOLS = [
@@ -58,7 +59,7 @@ export default function SignalsPage() {
   const [selectedProvider, setSelectedProvider] = useState<
     "whop" | "binance" | "mpesa"
   >("whop");
-  const [selectedSymbol, setSelectedSymbol] = useState("OANDA:XAUUSD");
+  const [selectedSymbol, setSelectedSymbol] = useState("BINANCE:BTCUSDT");
   const [copiedPine, setCopiedPine] = useState(false);
 
   const { toast } = useToast();
@@ -299,34 +300,22 @@ export default function SignalsPage() {
             <CardContent className="p-0">
               <div className="flex flex-col md:flex-row items-center justify-between p-6 gap-6">
                 <div className="flex items-center gap-4">
-                  <div
-                    className={`p-3 rounded-2xl ${
-                      hasAccess
-                        ? "bg-green-100 dark:bg-green-900/30"
-                        : "bg-gray-100 dark:bg-gray-800"
-                    }`}
-                  >
-                    {hasAccess ? (
-                      <Zap className="h-8 w-8 text-green-600" />
-                    ) : (
-                      <Lock className="h-8 w-8 text-gray-400" />
-                    )}
+                  <div className="p-3 rounded-2xl bg-green-100 dark:bg-green-900/30">
+                    <Zap className="h-8 w-8 text-green-600" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded">
                         Membership
                       </span>
-                      {hasAccess && (
-                        <Badge className="bg-green-500 text-[10px] h-5">
-                          Verified
-                        </Badge>
-                      )}
+                      <Badge className="bg-green-500 text-[10px] h-5">
+                        Indicator Free
+                      </Badge>
                     </div>
                     <h2 className="text-2xl font-black tracking-tight">
                       {hasAccess
                         ? `${subscriptionType?.toUpperCase()} PRO`
-                        : "Trial Version (Indicator Locked)"}
+                        : "Free Indicator Active"}
                     </h2>
                   </div>
                 </div>
@@ -341,7 +330,7 @@ export default function SignalsPage() {
                           ?.scrollIntoView({ behavior: "smooth" });
                       }}
                     >
-                      Upgrade Now
+                      Upgrade Plans
                     </Button>
                   ) : (
                     <div className="text-right hidden md:block">
@@ -362,14 +351,11 @@ export default function SignalsPage() {
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
                 <BarChart3 className="h-6 w-6 text-green-600" />
-                {hasAccess
-                  ? "Advanced Chart + ReadyPips Indicator"
-                  : "Advanced Chart"}
+                Advanced Chart + ReadyPips Indicator
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                {hasAccess
-                  ? "READYPIPS.COM works on any pair — Gold, Forex, Crypto, Indices"
-                  : "Full advanced tools open · Only the ReadyPips invite-only indicator is locked"}
+                Free buy / sell signals on any pair — Gold, Forex, Crypto,
+                Indices
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -385,50 +371,33 @@ export default function SignalsPage() {
                 ))}
               </select>
 
-              {hasAccess ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={copyReadyPipsPine}
-                    className="inline-flex items-center gap-2 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-2.5 text-sm font-bold text-green-600 transition hover:bg-green-500/20 dark:text-green-400"
-                  >
-                    {copiedPine ? (
-                      <Check className="h-4 w-4" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                    {copiedPine ? "Copied" : "Copy Pine"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      window.open(
-                        "https://www.tradingview.com/chart/?symbol=" +
-                          encodeURIComponent(selectedSymbol),
-                        "_blank"
-                      )
-                    }
-                    className="relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(34,197,94,0.55)] transition hover:shadow-[0_0_28px_rgba(34,197,94,0.75)] hover:scale-[1.02] active:scale-[0.98]"
-                  >
-                    <span className="absolute inset-0 rounded-xl animate-pulse bg-green-400/20" />
-                    <Activity className="relative h-4 w-4" />
-                    <span className="relative">Open on any pair</span>
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    document
-                      .getElementById("plans-section")
-                      ?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.45)] transition hover:shadow-[0_0_28px_rgba(245,158,11,0.65)] hover:scale-[1.02]"
-                >
-                  <Lock className="h-4 w-4" />
-                  Unlock Indicator
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={copyReadyPipsPine}
+                className="inline-flex items-center gap-2 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-2.5 text-sm font-bold text-green-600 transition hover:bg-green-500/20 dark:text-green-400"
+              >
+                {copiedPine ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+                {copiedPine ? "Copied" : "Copy Pine"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  window.open(
+                    "https://www.tradingview.com/chart/?symbol=" +
+                      encodeURIComponent(selectedSymbol),
+                    "_blank"
+                  )
+                }
+                className="relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(34,197,94,0.55)] transition hover:shadow-[0_0_28px_rgba(34,197,94,0.75)] hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <span className="absolute inset-0 rounded-xl animate-pulse bg-green-400/20" />
+                <Activity className="relative h-4 w-4" />
+                <span className="relative">Open on any pair</span>
+              </button>
             </div>
           </div>
 
@@ -439,43 +408,13 @@ export default function SignalsPage() {
                 height={560}
                 theme="dark"
                 interval="15"
-                premium={hasAccess}
+                premium={true}
                 showWatermark
               />
             </CardContent>
           </Card>
 
-          {!hasAccess && (
-            <div className="mt-4 rounded-2xl border border-amber-200/60 bg-amber-50/80 p-4 dark:border-amber-900/40 dark:bg-amber-950/20">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 rounded-full bg-amber-100 p-2 dark:bg-amber-900/40">
-                    <Lock className="h-4 w-4 text-amber-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                      Invite-only ReadyPips indicator is locked
-                    </p>
-                    <p className="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
-                      You already have advanced chart tools (RSI, MA, MACD,
-                      toolbars). Upgrade to unlock the ReadyPips invite-only
-                      indicator on TradingView.
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  className="bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0"
-                  onClick={() => {
-                    document
-                      .getElementById("plans-section")
-                      ?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                >
-                  View Plans
-                </Button>
-              </div>
-            </div>
-          )}
+          <ReadyPipsSignalPanel symbol={selectedSymbol} />
         </section>
 
         {hasAccess ? (
