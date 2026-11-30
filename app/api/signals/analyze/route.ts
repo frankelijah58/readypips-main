@@ -1,0 +1,125 @@
+import { NextRequest, NextResponse } from "next/server";
+import { ReadyPipsStrategy, type Candle } from "@/lib/readypips-strategy";
+
+export const dynamic = "force-dynamic";
+
+function mapToBinance(symbol: string): string | null {
+  const s = symbol.toUpperCase();
+  if (s.includes("BTCUSDT") || s.endsWith(":BTCUSDT")) return "BTCUSDT";
+  if (s.includes("ETHUSDT")) return "ETHUSDT";
+  if (s.includes("SOLUSDT")) return "SOLUSDT";
+  if (s.includes("BNBUSDT")) return "BNBUSDT";
+  if (s.includes("XRPUSDT")) return "XRPUSDT";
+  return null;
+}
+
+function mapToYahoo(symbol: string): string | null {
+  const s = symbol.toUpperCase();
+  if (s.includes("XAUUSD") || s.includes("GOLD")) return "GC=F";
+  if (s.includes("XAGUSD") || s.includes("SILVER")) return "SI=F";
+  if (s.includes("EURUSD")) return "EURUSD=X";
+  if (s.includes("GBPUSD")) return "GBPUSD=X";
+  if (s.includes("USDJPY")) return "USDJPY=X";
+  if (s.includes("AUDUSD")) return "AUDUSD=X";
+  if (s.includes("USDCAD")) return "USDCAD=X";
+  if (s.includes("USDCHF")) return "USDCHF=X";
+  if (s.includes("NZDUSD")) return "NZDUSD=X";
+  if (s.includes("EURGBP")) return "EURGBP=X";
+  if (s.includes("EURJPY")) return "EURJPY=X";
+  if (s.includes("GBPJPY")) return "GBPJPY=X";
+  if (s.includes("AAPL")) return "AAPL";
+  if (s.includes("TSLA")) return "TSLA";
+  if (s.includes("US30") || s.includes("DJI")) return "^DJI";
+  return null;
+}
+
+async function fetchBinanceCandles(pair: string): Promise<Candle[]> {
+  const url = `https://api.binance.com/api/v3/klines?symbol=${pair}&interval=15m&limit=300`;
+  const res = await fetch(url, { next: { revalidate: 30 } });
+  if (!res.ok) throw new Error(`Binance error ${res.status}`);
+  const rows = (await res.json()) as any[];
+  return rows.map((r) => ({
+    time: Number(r[0]),
+    open: parseFloat(r[1]),
+    high: parseFloat(r[2]),
+    low: parseFloat(r[3]),
+    close: parseFloat(r[4]),
+  }));
+}
+
+async function fetchYahooCandles(ticker: string): Promise<Candle[]> {
+  // Dynamic import so build still works if package resolves late
+  const yahooFinance = (await import("yahoo-finance2")).default;
+  const end = new Date();
+  const start = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const result = await yahooFinance.chart(ticker, {
+    period1: start,
+    period2: end,
+    interval: "15m",
+  });
+  const quotes = result?.quotes || [];
+  return quotes
+    .filter((q: any) => q.open != null && q.close != null)
+    .map((q: any) => ({
+      time: new Date(q.date).getTime(),
+      open: Number(q.open),
+      high: Number(q.high),
+      low: Number(q.low),
+      close: Number(q.close),
+    }));
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const symbol = req.nextUrl.searchParams.get("symbol") || "BINANCE:BTCUSDT";
+    const binance = mapToBinance(symbol);
+    const yahoo = mapToYahoo(symbol);
+
+    let candles: Candle[] = [];
+    let source = "none";
+
+    if (binance) {
+      candles = await fetchBinanceCandles(binance);
+      source = `binance:${binance}`;
+    } else if (yahoo) {
+      candles = await fetchYahooCandles(yahoo);
+      source = `yahoo:${yahoo}`;
+    } else {
+      // Fallback: try BTC so UI always has something to show
+      candles = await fetchBinanceCandles("BTCUSDT");
+      source = "binance:BTCUSDT(fallback)";
+    }
+
+    const strategy = new ReadyPipsStrategy();
+    const result = strategy.analyze(candles);
+
+    const latest =
+      [...result.signals].reverse().find((s) => s.type === "buy" || s.type === "sell") ||
+      null;
+
+    return NextResponse.json({
+      success: true,
+      status: "ok",
+      free: true,
+      symbol,
+      source,
+      candleCount: candles.length,
+      zigzagCount: result.zigzagCount,
+      lastPrice: result.lastPrice,
+      latestSignal: latest,
+      signals: result.signals.slice(-20),
+      patterns: result.patterns,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    console.error("signals/analyze error", error);
+    return NextResponse.json(
+      {
+        success: false,
+        status: "error",
+        message: error?.message || "Analysis failed",
+      },
+      { status: 500 }
+    );
+  }
+}
