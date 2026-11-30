@@ -521,4 +521,43 @@ export default function SignalsPage() {
                 : "Gain the unfair advantage with institutional-grade signals and private community access."}
             </p>
 
-            <div className="flex flex-col items-center g
+            <div className="flex flex-col items-center gap-6 pt-4">
+              <div className="flex p-1.5 bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-fit">
+                {["whop", "binance", "mpesa"].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() =>
+                      setSelectedProvider(
+                        p as "whop" | "binance" | "mpesa"
+                      )
+                    }
+                    className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                      selectedProvider === p
+                        ? "bg-white dark:bg-gray-800 shadow-md scale-105"
+                        : "text-gray-400 hover:text-gray-600"
+                    }`}
+                  >
+                    {p === "whop"
+                      ? "Card / Apple Pay"
+                      : p === "binance"
+                      ? "Crypto (USDT)"
+                      : "M-Pesa"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <PricingPlans
+            showGetStarted={!user}
+            onPlanSelect={handlePlanSelect}
+            loading={loading}
+            currentPlan={subscriptionStatus}
+          />
+        </section>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
