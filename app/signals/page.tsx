@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Lock,
-  ShieldCheck,
   Zap,
   Globe,
   MessageCircle,
@@ -15,7 +14,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -23,7 +22,19 @@ import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-context";
 import PricingPlans from "@/components/pricing-plans";
+import { TradingViewChart } from "@/components/tradingview-chart";
+import TradingViewWidget from "@/components/tradingview-widget";
 import { useToast } from "@/hooks/use-toast";
+
+const SYMBOLS = [
+  { value: "OANDA:XAUUSD", label: "XAU/USD (Gold)" },
+  { value: "FX:EURUSD", label: "EUR/USD" },
+  { value: "FX:GBPUSD", label: "GBP/USD" },
+  { value: "FX:USDJPY", label: "USD/JPY" },
+  { value: "FX:AUDUSD", label: "AUD/USD" },
+  { value: "FX:USDCAD", label: "USD/CAD" },
+  { value: "BINANCE:BTCUSDT", label: "BTC/USDT" },
+];
 
 export default function SignalsPage() {
   const [loading, setLoading] = useState(false);
@@ -34,6 +45,7 @@ export default function SignalsPage() {
   const [selectedProvider, setSelectedProvider] = useState<
     "whop" | "binance" | "mpesa"
   >("whop");
+  const [selectedSymbol, setSelectedSymbol] = useState("OANDA:XAUUSD");
 
   const { toast } = useToast();
   const router = useRouter();
@@ -104,7 +116,7 @@ export default function SignalsPage() {
           },
           body: JSON.stringify({
             phone: plan.phone,
-            phoneNumber: plan.phone, // backward compatibility
+            phoneNumber: plan.phone,
             amount: amountKES,
             currency: "KES",
             provider: "mpesa",
@@ -241,6 +253,7 @@ export default function SignalsPage() {
       <Navigation />
 
       <main className="container mx-auto px-4 py-12 max-w-6xl">
+        {/* Membership Status Card */}
         <div className="relative mb-10">
           <div className="absolute inset-0 bg-blue-500/5 blur-3xl -z-10 rounded-full" />
           <Card className="bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden">
@@ -281,7 +294,14 @@ export default function SignalsPage() {
 
                 <div className="flex items-center gap-3 w-full md:w-auto">
                   {!hasAccess ? (
-                    <Button className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-500/20">
+                    <Button
+                      className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-500/20"
+                      onClick={() => {
+                        document
+                          .getElementById("plans-section")
+                          ?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                    >
                       Upgrade Now
                     </Button>
                   ) : (
@@ -298,53 +318,62 @@ export default function SignalsPage() {
           </Card>
         </div>
 
-        {!hasAccess ? (
-          <div className="animate-in fade-in slide-in-from-bottom-6 duration-1000">
-            <div className="text-center space-y-4 mb-12">
-              <h1 className="text-4xl md:text-5xl font-black tracking-tighter italic">
-                LEVEL UP YOUR TRADES
-              </h1>
-              <p className="text-gray-500 text-lg max-w-xl mx-auto">
-                Gain the unfair advantage with institutional-grade signals and
-                private community access.
+        {/* TradingView Chart Section */}
+        <section className="mb-12">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <BarChart3 className="h-6 w-6 text-green-600" />
+                Live TradingView Chart
+              </h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                Real-time market data · Switch pairs below
               </p>
-
-              <div className="flex flex-col items-center gap-6 pt-4">
-                <div className="flex p-1.5 bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl w-fit">
-                  {["whop", "binance", "mpesa"].map((p) => (
-                    <button
-                      key={p}
-                      onClick={() =>
-                        setSelectedProvider(
-                          p as "whop" | "binance" | "mpesa"
-                        )
-                      }
-                      className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                        selectedProvider === p
-                          ? "bg-white dark:bg-gray-800 shadow-md scale-105"
-                          : "text-gray-400 hover:text-gray-600"
-                      }`}
-                    >
-                      {p === "whop"
-                        ? "Card / Apple Pay"
-                        : p === "binance"
-                        ? "Crypto (USDT)"
-                        : "M-Pesa"}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
-
-            <PricingPlans
-              showGetStarted={!user}
-              onPlanSelect={handlePlanSelect}
-              loading={loading}
-              currentPlan={subscriptionStatus}
-            />
+            <select
+              value={selectedSymbol}
+              onChange={(e) => setSelectedSymbol(e.target.value)}
+              className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-medium focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+            >
+              {SYMBOLS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-in fade-in zoom-in-95 duration-700">
+
+          <Card className="bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 overflow-hidden shadow-lg">
+            <CardContent className="p-0">
+              <div className="w-full" style={{ height: "520px" }}>
+                <TradingViewWidget symbol={selectedSymbol} />
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="mt-4">
+            <Card className="bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Advanced Chart Widget</CardTitle>
+                <CardDescription>
+                  RSI · Moving Average · MACD studies enabled
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <TradingViewChart
+                  symbol={selectedSymbol}
+                  height={400}
+                  theme="dark"
+                  interval="15"
+                />
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
+        {/* Access content for subscribers */}
+        {hasAccess ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-in fade-in zoom-in-95 duration-700 mb-12">
             <div className="lg:col-span-8 space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-xl font-bold flex items-center gap-2">
@@ -478,10 +507,18 @@ export default function SignalsPage() {
               </Card>
             </div>
           </div>
-        )}
-      </main>
+        ) : null}
 
-      <Footer />
-    </div>
-  );
-}
+        {/* Plans Section — always after chart */}
+        <section id="plans-section" className="animate-in fade-in slide-in-from-bottom-6 duration-1000">
+          <div className="text-center space-y-4 mb-12">
+            <h1 className="text-4xl md:text-5xl font-black tracking-tighter italic">
+              {hasAccess ? "UPGRADE YOUR PLAN" : "LEVEL UP YOUR TRADES"}
+            </h1>
+            <p className="text-gray-500 text-lg max-w-xl mx-auto">
+              {hasAccess
+                ? "Need more time or a longer commitment? Choose a plan that fits your trading style."
+                : "Gain the unfair advantage with institutional-grade signals and private community access."}
+            </p>
+
+            <div className="flex flex-col items-center g
