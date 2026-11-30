@@ -13,6 +13,7 @@ import {
   Clock,
   Sparkles,
   Star,
+  Activity,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,6 @@ import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-context";
 import PricingPlans from "@/components/pricing-plans";
 import { TradingViewChart } from "@/components/tradingview-chart";
-import TradingViewWidget from "@/components/tradingview-widget";
 import { useToast } from "@/hooks/use-toast";
 
 const SYMBOLS = [
@@ -324,51 +324,106 @@ export default function SignalsPage() {
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
                 <BarChart3 className="h-6 w-6 text-green-600" />
-                Live TradingView Chart
+                {hasAccess
+                  ? "Advanced Chart + ReadyPips Indicator"
+                  : "Live Market Chart"}
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Real-time market data · Switch pairs below
+                {hasAccess
+                  ? "Premium chart with studies · Invite-only indicator access active"
+                  : "Free chart · Upgrade to unlock ReadyPips invite-only indicator"}
               </p>
             </div>
-            <select
-              value={selectedSymbol}
-              onChange={(e) => setSelectedSymbol(e.target.value)}
-              className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-medium focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
-            >
-              {SYMBOLS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={selectedSymbol}
+                onChange={(e) => setSelectedSymbol(e.target.value)}
+                className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-medium focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"
+              >
+                {SYMBOLS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+
+              {/* Glowing indicator button */}
+              {hasAccess ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.open(
+                      "https://www.tradingview.com/chart/?symbol=" +
+                        encodeURIComponent(selectedSymbol),
+                      "_blank"
+                    )
+                  }
+                  className="relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(34,197,94,0.55)] transition hover:shadow-[0_0_28px_rgba(34,197,94,0.75)] hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <span className="absolute inset-0 rounded-xl animate-pulse bg-green-400/20" />
+                  <Activity className="relative h-4 w-4" />
+                  <span className="relative">Open with Indicator</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    document
+                      .getElementById("plans-section")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.45)] transition hover:shadow-[0_0_28px_rgba(245,158,11,0.65)] hover:scale-[1.02]"
+                >
+                  <Lock className="h-4 w-4" />
+                  Unlock Indicator
+                </button>
+              )}
+            </div>
           </div>
 
           <Card className="bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 overflow-hidden shadow-lg">
             <CardContent className="p-0">
-              <div className="w-full" style={{ height: "520px" }}>
-                <TradingViewWidget symbol={selectedSymbol} />
-              </div>
+              <TradingViewChart
+                symbol={selectedSymbol}
+                height={560}
+                theme="dark"
+                interval="15"
+                premium={hasAccess}
+                showWatermark
+              />
             </CardContent>
           </Card>
 
-          <div className="mt-4">
-            <Card className="bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Advanced Chart Widget</CardTitle>
-                <CardDescription>
-                  RSI · Moving Average · MACD studies enabled
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <TradingViewChart
-                  symbol={selectedSymbol}
-                  height={400}
-                  theme="dark"
-                  interval="15"
-                />
-              </CardContent>
-            </Card>
-          </div>
+          {!hasAccess && (
+            <div className="mt-4 rounded-2xl border border-amber-200/60 bg-amber-50/80 p-4 dark:border-amber-900/40 dark:bg-amber-950/20">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 rounded-full bg-amber-100 p-2 dark:bg-amber-900/40">
+                    <Lock className="h-4 w-4 text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                      Invite-only ReadyPips indicator is locked
+                    </p>
+                    <p className="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                      Free users see a regular chart only. Premium unlocks
+                      advanced studies and indicator access on TradingView.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  className="bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0"
+                  onClick={() => {
+                    document
+                      .getElementById("plans-section")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  View Plans
+                </Button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Access content for subscribers */}
@@ -510,7 +565,10 @@ export default function SignalsPage() {
         ) : null}
 
         {/* Plans Section — always after chart */}
-        <section id="plans-section" className="animate-in fade-in slide-in-from-bottom-6 duration-1000">
+        <section
+          id="plans-section"
+          className="animate-in fade-in slide-in-from-bottom-6 duration-1000"
+        >
           <div className="text-center space-y-4 mb-12">
             <h1 className="text-4xl md:text-5xl font-black tracking-tighter italic">
               {hasAccess ? "UPGRADE YOUR PLAN" : "LEVEL UP YOUR TRADES"}
@@ -527,9 +585,7 @@ export default function SignalsPage() {
                   <button
                     key={p}
                     onClick={() =>
-                      setSelectedProvider(
-                        p as "whop" | "binance" | "mpesa"
-                      )
+                      setSelectedProvider(p as "whop" | "binance" | "mpesa")
                     }
                     className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-all ${
                       selectedProvider === p
