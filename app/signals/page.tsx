@@ -14,6 +14,8 @@ import {
   Sparkles,
   Star,
   Activity,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,12 +30,23 @@ import { useToast } from "@/hooks/use-toast";
 
 const SYMBOLS = [
   { value: "OANDA:XAUUSD", label: "XAU/USD (Gold)" },
+  { value: "OANDA:XAGUSD", label: "XAG/USD (Silver)" },
   { value: "FX:EURUSD", label: "EUR/USD" },
   { value: "FX:GBPUSD", label: "GBP/USD" },
   { value: "FX:USDJPY", label: "USD/JPY" },
+  { value: "FX:USDCHF", label: "USD/CHF" },
   { value: "FX:AUDUSD", label: "AUD/USD" },
   { value: "FX:USDCAD", label: "USD/CAD" },
+  { value: "FX:NZDUSD", label: "NZD/USD" },
+  { value: "FX:EURGBP", label: "EUR/GBP" },
+  { value: "FX:EURJPY", label: "EUR/JPY" },
+  { value: "FX:GBPJPY", label: "GBP/JPY" },
   { value: "BINANCE:BTCUSDT", label: "BTC/USDT" },
+  { value: "BINANCE:ETHUSDT", label: "ETH/USDT" },
+  { value: "BINANCE:SOLUSDT", label: "SOL/USDT" },
+  { value: "NASDAQ:AAPL", label: "AAPL" },
+  { value: "NASDAQ:TSLA", label: "TSLA" },
+  { value: "INDEX:US30", label: "US30" },
 ];
 
 export default function SignalsPage() {
@@ -46,6 +59,7 @@ export default function SignalsPage() {
     "whop" | "binance" | "mpesa"
   >("whop");
   const [selectedSymbol, setSelectedSymbol] = useState("OANDA:XAUUSD");
+  const [copiedPine, setCopiedPine] = useState(false);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -80,6 +94,32 @@ export default function SignalsPage() {
 
   const hasAccess =
     subscriptionStatus === "active" && subscriptionType !== "free";
+
+  const copyReadyPipsPine = async () => {
+    try {
+      const res = await fetch("/api/indicators/readypips");
+      const data = await res.json();
+      if (!data?.success || !data?.source) {
+        throw new Error(data?.message || "Failed to load strategy");
+      }
+      await navigator.clipboard.writeText(data.source);
+      setCopiedPine(true);
+      toast({
+        title: "READYPIPS.COM copied",
+        description:
+          "Paste into TradingView Pine Editor. Works on any market pair you open.",
+        duration: 4000,
+      });
+      setTimeout(() => setCopiedPine(false), 2500);
+    } catch (err: any) {
+      toast({
+        title: "Copy failed",
+        description: err?.message || "Could not copy indicator source",
+        variant: "destructive",
+        duration: 4000,
+      });
+    }
+  };
 
   const handlePlanSelect = async (plan: {
     planId: string;
@@ -253,7 +293,6 @@ export default function SignalsPage() {
       <Navigation />
 
       <main className="container mx-auto px-4 py-12 max-w-6xl">
-        {/* Membership Status Card */}
         <div className="relative mb-10">
           <div className="absolute inset-0 bg-blue-500/5 blur-3xl -z-10 rounded-full" />
           <Card className="bg-white/80 dark:bg-gray-950/80 backdrop-blur-md border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden">
@@ -318,7 +357,6 @@ export default function SignalsPage() {
           </Card>
         </div>
 
-        {/* TradingView Chart Section */}
         <section className="mb-12">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div>
@@ -330,7 +368,7 @@ export default function SignalsPage() {
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                 {hasAccess
-                  ? "Full tools + invite-only ReadyPips indicator access"
+                  ? "READYPIPS.COM works on any pair — Gold, Forex, Crypto, Indices"
                   : "Full advanced tools open · Only the ReadyPips invite-only indicator is locked"}
               </p>
             </div>
@@ -348,21 +386,35 @@ export default function SignalsPage() {
               </select>
 
               {hasAccess ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    window.open(
-                      "https://www.tradingview.com/chart/?symbol=" +
-                        encodeURIComponent(selectedSymbol),
-                      "_blank"
-                    )
-                  }
-                  className="relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(34,197,94,0.55)] transition hover:shadow-[0_0_28px_rgba(34,197,94,0.75)] hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <span className="absolute inset-0 rounded-xl animate-pulse bg-green-400/20" />
-                  <Activity className="relative h-4 w-4" />
-                  <span className="relative">Open with Indicator</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={copyReadyPipsPine}
+                    className="inline-flex items-center gap-2 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-2.5 text-sm font-bold text-green-600 transition hover:bg-green-500/20 dark:text-green-400"
+                  >
+                    {copiedPine ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                    {copiedPine ? "Copied" : "Copy Pine"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.open(
+                        "https://www.tradingview.com/chart/?symbol=" +
+                          encodeURIComponent(selectedSymbol),
+                        "_blank"
+                      )
+                    }
+                    className="relative inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(34,197,94,0.55)] transition hover:shadow-[0_0_28px_rgba(34,197,94,0.75)] hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    <span className="absolute inset-0 rounded-xl animate-pulse bg-green-400/20" />
+                    <Activity className="relative h-4 w-4" />
+                    <span className="relative">Open on any pair</span>
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
@@ -450,7 +502,7 @@ export default function SignalsPage() {
                   },
                   {
                     title: "Open Charts",
-                    desc: "Select any pair (e.g., BTCUSD or XAUUSD).",
+                    desc: "Open any market pair — strategy auto-adapts via symbol ticker.",
                     icon: <BarChart3 />,
                   },
                   {
