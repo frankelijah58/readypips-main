@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useId } from 'react';
 import Image from 'next/image';
-import { Lock, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 interface TradingViewChartProps {
   symbol?: string;
@@ -10,9 +10,8 @@ interface TradingViewChartProps {
   height?: string | number;
   theme?: 'light' | 'dark';
   interval?: string;
-  /** Premium unlocks ReadyPips invite-only indicator badge / access messaging */
+  /** @deprecated Indicator is free for everyone */
   premium?: boolean;
-  /** Show ReadyPips watermark */
   showWatermark?: boolean;
   className?: string;
 }
@@ -29,7 +28,7 @@ export function TradingViewChart({
   height = 480,
   theme = 'dark',
   interval = '15',
-  premium = false,
+  premium = true,
   showWatermark = true,
   className = '',
 }: TradingViewChartProps) {
@@ -48,8 +47,6 @@ export function TradingViewChart({
     script.type = 'text/javascript';
     script.async = true;
 
-    // Everyone gets advanced tools (RSI, MA, MACD, toolbars).
-    // Invite-only ReadyPips indicator is only available on TradingView for premium users.
     const studies = [
       'RSI@tv-basicstudies',
       'MASimple@tv-basicstudies',
@@ -104,7 +101,6 @@ export function TradingViewChart({
         className="tradingview-widget-container h-full w-full"
       />
 
-      {/* ReadyPips watermark */}
       {showWatermark && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <div className="flex flex-col items-center gap-2 opacity-[0.12]">
@@ -122,7 +118,6 @@ export function TradingViewChart({
         </div>
       )}
 
-      {/* Corner brand mark */}
       {showWatermark && (
         <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 backdrop-blur-sm">
           <Image
@@ -138,25 +133,13 @@ export function TradingViewChart({
         </div>
       )}
 
-      {/* Premium: ReadyPips invite-only indicator active */}
-      {premium && (
-        <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-green-500/40 bg-green-500/15 px-3 py-1 backdrop-blur-md">
-          <Sparkles className="h-3.5 w-3.5 text-green-400" />
-          <span className="text-[11px] font-bold text-green-300">
-            ReadyPips Indicator Active
-          </span>
-        </div>
-      )}
-
-      {/* Free: advanced tools available, only invite-only indicator locked */}
-      {!premium && (
-        <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 backdrop-blur-md">
-          <Lock className="h-3.5 w-3.5 text-amber-400" />
-          <span className="text-[11px] font-semibold text-amber-200">
-            Advanced tools on · Indicator locked
-          </span>
-        </div>
-      )}
+      {/* Free for everyone */}
+      <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-green-500/40 bg-green-500/15 px-3 py-1 backdrop-blur-md">
+        <Sparkles className="h-3.5 w-3.5 text-green-400" />
+        <span className="text-[11px] font-bold text-green-300">
+          ReadyPips Indicator Active · Free
+        </span>
+      </div>
     </div>
   );
 }
