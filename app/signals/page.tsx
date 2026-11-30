@@ -326,12 +326,12 @@ export default function SignalsPage() {
                 <BarChart3 className="h-6 w-6 text-green-600" />
                 {hasAccess
                   ? "Advanced Chart + ReadyPips Indicator"
-                  : "Live Market Chart"}
+                  : "Advanced Chart"}
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                 {hasAccess
-                  ? "Premium chart with studies · Invite-only indicator access active"
-                  : "Free chart · Upgrade to unlock ReadyPips invite-only indicator"}
+                  ? "Full tools + invite-only ReadyPips indicator access"
+                  : "Full advanced tools open · Only the ReadyPips invite-only indicator is locked"}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -347,7 +347,6 @@ export default function SignalsPage() {
                 ))}
               </select>
 
-              {/* Glowing indicator button */}
               {hasAccess ? (
                 <button
                   type="button"
@@ -406,8 +405,9 @@ export default function SignalsPage() {
                       Invite-only ReadyPips indicator is locked
                     </p>
                     <p className="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
-                      Free users see a regular chart only. Premium unlocks
-                      advanced studies and indicator access on TradingView.
+                      You already have advanced chart tools (RSI, MA, MACD,
+                      toolbars). Upgrade to unlock the ReadyPips invite-only
+                      indicator on TradingView.
                     </p>
                   </div>
                 </div>
@@ -426,7 +426,6 @@ export default function SignalsPage() {
           )}
         </section>
 
-        {/* Access content for subscribers */}
         {hasAccess ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-in fade-in zoom-in-95 duration-700 mb-12">
             <div className="lg:col-span-8 space-y-6">
@@ -564,7 +563,6 @@ export default function SignalsPage() {
           </div>
         ) : null}
 
-        {/* Plans Section — always after chart */}
         <section
           id="plans-section"
           className="animate-in fade-in slide-in-from-bottom-6 duration-1000"
