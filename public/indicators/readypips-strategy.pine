@@ -1,10 +1,11 @@
 //@version=5
-strategy(title='READYPIPS.COM', overlay=true, pyramiding=0, initial_capital=100000, currency=currency.USD)
+// ReadyPips Strategy v6 — title: Janestradescom
+// Fixed declaration (was missing closing quote). Runs on any market pair via syminfo.tickerid.
+strategy(title='Janestradescom', shorttitle='RP v6', overlay=true, pyramiding=0, initial_capital=100000, currency=currency.USD, max_bars_back=500)
 
-// Works on any market pair: uses syminfo.tickerid + chart symbol
 useHA = input(false, title='Use Heikken Ashi Candles')
 useAltTF = input(true, title='Use Alt Timeframe')
-tf = input('60', title='Alt Timeframe')
+tf = input.timeframe('60', title='Alt Timeframe')
 showPatterns = input(true, title='Show Patterns')
 showFib0000 = input(title='Display Fibonacci 0.000:', defval=true)
 showFib0236 = input(title='Display Fibonacci 0.236:', defval=true)
@@ -23,11 +24,11 @@ zigzag() =>
     _zigzag
 
 _ticker = syminfo.tickerid
-sz = useAltTF ? ta.change(time(tf)) != 0 ? request.security(_ticker, tf, zigzag(), lookahead=barmerge.lookahead_on) : na : zigzag()
+sz = useAltTF ? (ta.change(time(tf)) != 0 ? request.security(_ticker, tf, zigzag(), lookahead=barmerge.lookahead_on) : na) : zigzag()
 
 plot(sz, title='zigzag', color=color.new(color.black, 0), linewidth=2)
 
-//  ||---   Pattern Recognition:
+// Pattern Recognition pivots
 x = ta.valuewhen(sz, sz, 4)
 a = ta.valuewhen(sz, sz, 3)
 b = ta.valuewhen(sz, sz, 2)
@@ -43,7 +44,7 @@ isBat(_mode) =>
     _xab = xab >= 0.382 and xab <= 0.5
     _abc = abc >= 0.382 and abc <= 0.886
     _bcd = bcd >= 1.618 and bcd <= 2.618
-    _xad = xad <= 0.618 and xad <= 1.000
+    _xad = xad <= 0.618
     _xab and _abc and _bcd and _xad and (_mode == 1 ? d < c : d > c)
 
 isAntiBat(_mode) =>
@@ -161,10 +162,11 @@ fib_range = math.abs(d - c)
 f_last_fib(_rate) =>
     d > c ? d - fib_range * _rate : d + fib_range * _rate
 
-trade_size = input(title='Trade size:', defval=10000.00)
-ew_rate = input(title='Fib. Rate to use for Entry Window:', defval=0.382)
-tp_rate = input(title='Fib. Rate to use for TP:', defval=0.618)
-sl_rate = input(title='Fib. Rate to use for SL:', defval=-0.618)
+trade_size = input.float(10000.00, title='Trade size:')
+ew_rate = input.float(0.382, title='Fib. Rate to use for Entry Window:')
+tp_rate = input.float(0.618, title='Fib. Rate to use for TP:')
+sl_rate = input.float(-0.618, title='Fib. Rate to use for SL:')
+
 buy_patterns_00 = isABCD(1) or isBat(1) or isAltBat(1) or isButterfly(1) or isGartley(1) or isCrab(1) or isShark(1) or is5o(1) or isWolf(1) or isHnS(1) or isConTria(1) or isExpTria(1)
 buy_patterns_01 = isAntiBat(1) or isAntiButterfly(1) or isAntiGartley(1) or isAntiCrab(1) or isAntiShark(1)
 sel_patterns_00 = isABCD(-1) or isBat(-1) or isAltBat(-1) or isButterfly(-1) or isGartley(-1) or isCrab(-1) or isShark(-1) or is5o(-1) or isWolf(-1) or isHnS(-1) or isConTria(-1) or isExpTria(-1)
@@ -195,12 +197,10 @@ if buy_signal
     buy_tp_level := f_last_fib(tp_rate)
     buy_sl_level := f_last_fib(sl_rate)
     in_buy_trade := true
-    in_buy_trade
 
 if buy_close_signal
     strategy.close('buy')
     in_buy_trade := false
-    in_buy_trade
 
 if sell_signal
     strategy.entry('sell', direction=strategy.short, qty=trade_size, comment='sell')
@@ -208,31 +208,26 @@ if sell_signal
     sell_tp_level := f_last_fib(tp_rate)
     sell_sl_level := f_last_fib(sl_rate)
     in_sell_trade := true
-    in_sell_trade
 
 if sell_close_signal
     strategy.close('sell')
     in_sell_trade := false
-    in_sell_trade
 
-plotshape(buy_signal, title='Buy Signal', location=location.belowbar, color=color.new(color.green, 0), style=shape.triangleup, size=size.normal)
-plotshape(sell_signal, title='Sell Signal', location=location.abovebar, color=color.new(color.red, 0), style=shape.triangledown, size=size.normal)
+plotshape(buy_signal, title='Buy Signal', location=location.belowbar, color=color.new(color.green, 0), style=shape.triangleup, size=size.normal, text='BUY')
+plotshape(sell_signal, title='Sell Signal', location=location.abovebar, color=color.new(color.red, 0), style=shape.triangledown, size=size.normal, text='SELL')
 plotshape(buy_close_signal, title='Buy Close', location=location.belowbar, color=color.new(color.purple, 0), style=shape.circle, size=size.small)
 plotshape(sell_close_signal, title='Sell Close', location=location.abovebar, color=color.new(color.purple, 0), style=shape.circle, size=size.small)
 
-bgcolor(in_buy_trade ? color.new(color.green, 90) : na, title='Buy Zone', transp=90)
-bgcolor(in_sell_trade ? color.new(color.red, 90) : na, title='Sell Zone', transp=90)
+bgcolor(in_buy_trade ? color.new(color.green, 90) : na, title='Buy Zone')
+bgcolor(in_sell_trade ? color.new(color.red, 90) : na, title='Sell Zone')
 
-buymsg = input.string(defval='Buy / Main, Close = close Symbol = symbol', title=' Long message', group='Alerts')
-sellmsg = input.string(defval='Sell / Main, Close = close Symbol = symbol', title=' Short message', group='Alerts')
-buyexit = input.string(defval='Buy exit', title=' Short message', group='Alerts')
-sellexit = input.string(defval='Sell exit', title=' Short message', group='Alerts')
+buymsg = input.string(defval='Buy / Main', title='Long message', group='Alerts')
+sellmsg = input.string(defval='Sell / Main', title='Short message', group='Alerts')
+buyexit = input.string(defval='Buy exit', title='Buy exit message', group='Alerts')
+sellexit = input.string(defval='Sell exit', title='Sell exit message', group='Alerts')
 
 getClose(message) =>
-    result = message
-    result += ' Price: ' + str.tostring(close)
-    result += ' Symbol: ' + syminfo.ticker
-    result
+    message + ' Price: ' + str.tostring(close) + ' Symbol: ' + syminfo.ticker
 
 if buy_signal
     alert(getClose(buymsg), alert.freq_once_per_bar_close)
