@@ -3,7 +3,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 
 /**
- * Serves the READYPIPS.COM Pine Script strategy.
+ * Serves ReadyPips / Janestradescom Pine Script strategy v6.
  * Works on any market pair via syminfo.tickerid on TradingView.
  */
 export async function GET() {
@@ -20,12 +20,14 @@ export async function GET() {
       {
         success: true,
         status: "ok",
-        name: "READYPIPS.COM",
-        version: "5",
+        name: "Janestradescom",
+        shorttitle: "RP v6",
+        version: "6",
+        pineVersion: "5",
         type: "strategy",
         overlay: true,
         worksOnAnyPair: true,
-        note: "Uses syminfo.tickerid — apply on any Forex, Gold, Crypto, or Index chart in TradingView.",
+        note: "Ready to run in TradingView Pine Editor. Uses syminfo.tickerid — any Forex, Gold, Crypto, or Index chart.",
         source,
         publicUrl: "/indicators/readypips-strategy.pine",
         timestamp: new Date().toISOString(),
@@ -33,7 +35,7 @@ export async function GET() {
       {
         status: 200,
         headers: {
-          "Cache-Control": "public, max-age=300",
+          "Cache-Control": "public, max-age=60",
         },
       }
     );
