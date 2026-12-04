@@ -8,7 +8,6 @@ import {
   Timer,
   Target,
   TrendingUp,
-  TrendingDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -102,75 +101,68 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
 
     return [
       { name: "Price", type: "candlestick", data: ohlc },
-      {
-        name: "BUY",
-        type: "scatter",
-        data: buys,
-      },
-      {
-        name: "SELL",
-        type: "scatter",
-        data: sells,
-      },
+      { name: "BUY", type: "scatter", data: buys },
+      { name: "SELL", type: "scatter", data: sells },
     ];
   }, [candles, signals]);
 
-  const options: ApexCharts.ApexOptions = useMemo(
-    () => ({
-      chart: {
-        type: "candlestick",
-        background: "transparent",
-        toolbar: { show: true },
-        animations: { enabled: false },
-        fontFamily: "inherit",
-      },
-      theme: { mode: "dark" },
-      title: {
-        text: "ReadyPips BUY / SELL (Pine logic)",
-        style: { color: "#e5e7eb", fontSize: "13px" },
-      },
-      xaxis: {
-        type: "datetime",
-        labels: { style: { colors: "#9ca3af" } },
-      },
-      yaxis: {
-        tooltip: { enabled: true },
-        labels: {
-          style: { colors: "#9ca3af" },
-          formatter: (v) =>
-            typeof v === "number"
-              ? v > 100
-                ? v.toFixed(2)
-                : v.toFixed(5)
-              : String(v),
+  const options = useMemo(
+    () =>
+      ({
+        chart: {
+          type: "candlestick" as const,
+          background: "transparent",
+          toolbar: { show: true },
+          animations: { enabled: false },
+          fontFamily: "inherit",
         },
-      },
-      grid: { borderColor: "#1f2937" },
-      plotOptions: {
-        candlestick: {
-          colors: {
-            upward: "#22c55e",
-            downward: "#ef4444",
+        theme: { mode: "dark" as const },
+        title: {
+          text: "ReadyPips BUY / SELL (Pine logic)",
+          style: { color: "#e5e7eb", fontSize: "13px" },
+        },
+        xaxis: {
+          type: "datetime" as const,
+          labels: { style: { colors: "#9ca3af" } },
+        },
+        yaxis: {
+          tooltip: { enabled: true },
+          labels: {
+            style: { colors: "#9ca3af" },
+            formatter: (v: number) =>
+              typeof v === "number"
+                ? v > 100
+                  ? v.toFixed(2)
+                  : v.toFixed(5)
+                : String(v),
           },
         },
-      },
-      stroke: { width: [1, 0, 0] },
-      markers: {
-        size: [0, 10, 10],
-        shape: "triangle",
-        colors: [undefined, "#22c55e", "#ef4444"],
-        strokeWidth: 0,
-        hover: { sizeOffset: 2 },
-      },
-      legend: {
-        labels: { colors: "#d1d5db" },
-      },
-      tooltip: {
-        shared: true,
-        theme: "dark",
-      },
-      colors: ["#64748b", "#22c55e", "#ef4444"],
-    }),
+        grid: { borderColor: "#1f2937" },
+        plotOptions: {
+          candlestick: {
+            colors: {
+              upward: "#22c55e",
+              downward: "#ef4444",
+            },
+          },
+        },
+        stroke: { width: [1, 0, 0] },
+        markers: {
+          size: [0, 10, 10],
+          shape: "triangle" as const,
+          colors: ["#64748b", "#22c55e", "#ef4444"],
+          strokeWidth: 0,
+          hover: { sizeOffset: 2 },
+        },
+        legend: {
+          labels: { colors: "#d1d5db" },
+        },
+        tooltip: {
+          shared: true,
+          theme: "dark",
+        },
+        colors: ["#64748b", "#22c55e", "#ef4444"],
+      }) as any,
     []
   );
 
@@ -179,7 +171,6 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
 
   return (
     <div className="mt-4 space-y-3">
-      {/* Speed + effectiveness */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-950">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">
