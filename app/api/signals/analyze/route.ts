@@ -48,18 +48,44 @@ async function fetchBinanceCandles(pair: string): Promise<Candle[]> {
 }
 
 async function fetchYahooCandles(ticker: string): Promise<Candle[]> {
-  const yahooFinance = (await import("yahoo-finance2")).default;
+  // yahoo-finance2 typings vary by major version; use loose typing to avoid
+  // "Property 'quotes' does not exist on type 'never'".
+  const mod: any = await import("yahoo-finance2");
+  const YahooFinanceCtor = mod.default ?? mod.YahooFinance ?? mod;
+
   const end = new Date();
   const start = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
-  const result = await yahooFinance.chart(ticker, {
+  const chartOpts = {
     period1: start,
     period2: end,
-    interval: "15m",
-  });
-  const quotes = result?.quotes || [];
+    interval: "15m" as const,
+  };
+
+  let result: any;
+  if (typeof YahooFinanceCtor === "function") {
+    // v3+ class API: new YahooFinance().chart(...)
+    try {
+      const yf = new YahooFinanceCtor();
+      if (typeof yf.chart === "function") {
+        result = await yf.chart(ticker, chartOpts);
+      } else {
+        // older default-export function style
+        result = await YahooFinanceCtor.chart(ticker, chartOpts);
+      }
+    } catch {
+      result = await YahooFinanceCtor.chart(ticker, chartOpts);
+    }
+  } else if (YahooFinanceCtor && typeof YahooFinanceCtor.chart === "function") {
+    result = await YahooFinanceCtor.chart(ticker, chartOpts);
+  } else {
+    throw new Error("yahoo-finance2 chart API not available");
+  }
+
+  const quotes: any[] = Array.isArray(result?.quotes) ? result.quotes : [];
+
   return quotes
-    .filter((q: any) => q.open != null && q.close != null)
-    .map((q: any) => ({
+    .filter((q) => q && q.open != null && q.close != null)
+    .map((q) => ({
       time: new Date(q.date).getTime(),
       open: Number(q.open),
       high: Number(q.high),
@@ -99,7 +125,6 @@ export async function GET(req: NextRequest) {
       [...result.signals].reverse().find((s) => s.type === "buy" || s.type === "sell") ||
       null;
 
-    // Slim candles for chart (last 100)
     const chartCandles = includeChart
       ? candles.slice(-100).map((c) => ({
           time: c.time,
