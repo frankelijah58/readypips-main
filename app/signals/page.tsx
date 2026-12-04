@@ -17,7 +17,7 @@ import {
   Copy,
   Check,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -27,9 +27,13 @@ import { useAuth } from "@/components/auth-context";
 import PricingPlans from "@/components/pricing-plans";
 import { TradingViewChart } from "@/components/tradingview-chart";
 import { ReadyPipsSignalPanel } from "@/components/readypips-signal-panel";
+import { ReadyPipsSignalChart } from "@/components/readypips-signal-chart";
 import { useToast } from "@/hooks/use-toast";
 
 const SYMBOLS = [
+  { value: "BINANCE:BTCUSDT", label: "BTC/USDT" },
+  { value: "BINANCE:ETHUSDT", label: "ETH/USDT" },
+  { value: "BINANCE:SOLUSDT", label: "SOL/USDT" },
   { value: "OANDA:XAUUSD", label: "XAU/USD (Gold)" },
   { value: "OANDA:XAGUSD", label: "XAG/USD (Silver)" },
   { value: "FX:EURUSD", label: "EUR/USD" },
@@ -42,9 +46,6 @@ const SYMBOLS = [
   { value: "FX:EURGBP", label: "EUR/GBP" },
   { value: "FX:EURJPY", label: "EUR/JPY" },
   { value: "FX:GBPJPY", label: "GBP/JPY" },
-  { value: "BINANCE:BTCUSDT", label: "BTC/USDT" },
-  { value: "BINANCE:ETHUSDT", label: "ETH/USDT" },
-  { value: "BINANCE:SOLUSDT", label: "SOL/USDT" },
   { value: "NASDAQ:AAPL", label: "AAPL" },
   { value: "NASDAQ:TSLA", label: "TSLA" },
   { value: "INDEX:US30", label: "US30" },
@@ -106,9 +107,9 @@ export default function SignalsPage() {
       await navigator.clipboard.writeText(data.source);
       setCopiedPine(true);
       toast({
-        title: "READYPIPS.COM copied",
+        title: "Janestradescom / RP v6 copied",
         description:
-          "Paste into TradingView Pine Editor. Works on any market pair you open.",
+          "Paste into TradingView Pine Editor. BUY/SELL markers work on any pair.",
         duration: 4000,
       });
       setTimeout(() => setCopiedPine(false), 2500);
@@ -189,38 +190,7 @@ export default function SignalsPage() {
           duration: 5000,
         });
 
-        return {
-          success: true,
-          message:
-            data?.message ||
-            data?.CustomerMessage ||
-            "Prompt sent successfully.",
-          MerchantRequestID:
-            data?.MerchantRequestID ||
-            data?.merchantRequestID ||
-            data?.merchantRequestId ||
-            data?.data?.MerchantRequestID ||
-            data?.data?.merchantRequestID ||
-            data?.data?.merchantRequestId,
-          CheckoutRequestID:
-            data?.CheckoutRequestID ||
-            data?.checkoutRequestID ||
-            data?.checkoutRequestId ||
-            data?.data?.CheckoutRequestID ||
-            data?.data?.checkoutRequestID ||
-            data?.data?.checkoutRequestId,
-          ResponseCode:
-            data?.ResponseCode ||
-            data?.responseCode ||
-            data?.data?.ResponseCode ||
-            data?.data?.responseCode,
-          CustomerMessage:
-            data?.CustomerMessage ||
-            data?.customerMessage ||
-            data?.data?.CustomerMessage ||
-            data?.data?.customerMessage,
-          data,
-        };
+        return { success: true, data };
       }
 
       const res = await fetch("/api/payments/create", {
@@ -354,8 +324,8 @@ export default function SignalsPage() {
                 Advanced Chart + ReadyPips Indicator
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Free buy / sell signals on any pair — Gold, Forex, Crypto,
-                Indices
+                Pine-logic BUY / SELL markers on chart · speed & win-rate tested
+                live
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -401,11 +371,12 @@ export default function SignalsPage() {
             </div>
           </div>
 
-          <Card className="bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 overflow-hidden shadow-lg">
+          {/* TradingView reference chart */}
+          <Card className="bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 overflow-hidden shadow-lg mb-4">
             <CardContent className="p-0">
               <TradingViewChart
                 symbol={selectedSymbol}
-                height={560}
+                height={420}
                 theme="dark"
                 interval="15"
                 premium={true}
@@ -413,6 +384,9 @@ export default function SignalsPage() {
               />
             </CardContent>
           </Card>
+
+          {/* Pine-logic chart with BUY/SELL markers + effectiveness */}
+          <ReadyPipsSignalChart symbol={selectedSymbol} />
 
           <ReadyPipsSignalPanel symbol={selectedSymbol} />
         </section>
@@ -446,12 +420,12 @@ export default function SignalsPage() {
                   },
                   {
                     title: "Indicators Menu",
-                    desc: "Click the 'Indicators' button at the top top bar.",
+                    desc: "Click the Indicators button on the top bar.",
                     icon: <PlusCircle />,
                   },
                   {
-                    title: "Invite-Only Scripts",
-                    desc: "Search for 'Ready pips' and click to activate.",
+                    title: "Paste Pine v6",
+                    desc: "Use Copy Pine on this page, paste in Pine Editor, Add to chart.",
                     icon: (
                       <Star className="fill-yellow-500 text-yellow-500" />
                     ),
@@ -493,10 +467,10 @@ export default function SignalsPage() {
                   <Clock className="h-5 w-5 text-amber-600" />
                 </div>
                 <p className="text-xs text-amber-800 dark:text-amber-400 font-medium leading-relaxed">
-                  <strong>Syncing in progress:</strong> Indicators usually appear
-                  instantly, but TradingView can occasionally take up to{" "}
-                  <strong>12 hours</strong> to update your invite-only list. Try
-                  refreshing your browser.
+                  <strong>On this website:</strong> BUY/SELL markers are drawn
+                  with the same Pine logic on the signal chart below TradingView.
+                  For native Pine arrows, use <strong>Copy Pine</strong> →
+                  TradingView Pine Editor.
                 </p>
               </div>
             </div>
@@ -527,27 +501,6 @@ export default function SignalsPage() {
                   <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform duration-700">
                     <Send className="h-40 w-40" />
                   </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white dark:bg-gray-900 border-gray-100 dark:border-gray-800">
-                <CardContent className="space-y-4 pt-6">
-                  <div className="flex justify-between items-center py-2 border-b border-gray-50 dark:border-gray-800">
-                    <span className="text-xs text-gray-500">Auto-Renew</span>
-                    <span className="text-xs font-bold">Enabled</span>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b border-gray-50 dark:border-gray-800">
-                    <span className="text-xs text-gray-500">Website</span>
-                    <span className="text-xs font-bold text-blue-500 underline">
-                      readypips.com
-                    </span>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    className="w-full text-xs font-bold text-gray-400 hover:text-red-500"
-                  >
-                    Manage Subscription
-                  </Button>
                 </CardContent>
               </Card>
             </div>
