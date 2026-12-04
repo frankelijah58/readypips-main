@@ -23,7 +23,6 @@ import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-context";
 import PricingPlans from "@/components/pricing-plans";
 import { TradingViewChart } from "@/components/tradingview-chart";
-import { ReadyPipsSignalPanel } from "@/components/readypips-signal-panel";
 import { useToast } from "@/hooks/use-toast";
 
 const SYMBOLS = [
@@ -227,7 +226,7 @@ export default function SignalsPage() {
     <div className="min-h-screen bg-white dark:bg-black">
       <Navigation />
 
-      <main className="container mx-auto px-4 py-12 max-w-6xl">
+      <main className="container mx-auto max-w-6xl px-4 py-12">
         <div className="relative mb-10">
           <div className="absolute inset-0 -z-10 rounded-full bg-blue-500/5 blur-3xl" />
           <Card className="overflow-hidden border-gray-200 bg-white/80 shadow-xl backdrop-blur-md dark:border-gray-800 dark:bg-gray-950/80">
@@ -288,8 +287,7 @@ export default function SignalsPage() {
                 TradingView Chart
               </h2>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Single chart · default XAU/USD (Gold) · Expand for full screen ·
-                Entry / TP / SL below
+                Single chart · default XAU/USD (Gold) · Expand for full screen
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -323,8 +321,7 @@ export default function SignalsPage() {
             </div>
           </div>
 
-          {/* ONE chart only */}
-          <Card className="mb-4 overflow-hidden border-gray-200 bg-white shadow-lg dark:border-gray-800 dark:bg-gray-950">
+          <Card className="overflow-hidden border-gray-200 bg-white shadow-lg dark:border-gray-800 dark:bg-gray-950">
             <CardContent className="p-0">
               <TradingViewChart
                 symbol={selectedSymbol}
@@ -336,9 +333,6 @@ export default function SignalsPage() {
               />
             </CardContent>
           </Card>
-
-          {/* Levels panel under the single TV chart */}
-          <ReadyPipsSignalPanel symbol={selectedSymbol} />
         </section>
 
         {hasAccess ? (
@@ -369,13 +363,13 @@ export default function SignalsPage() {
                     icon: <BarChart3 />,
                   },
                   {
-                    title: "Copy Entry / TP / SL",
-                    desc: "Copy levels under the chart into your broker.",
+                    title: "Open on TradingView",
+                    desc: "Use the green button to open the same pair on TradingView.com.",
                     icon: <PlusCircle />,
                   },
                   {
                     title: "Trade your broker",
-                    desc: "Paste levels into MetaTrader, TradingView, or your ticket.",
+                    desc: "Place trades on MetaTrader, TradingView, or your broker ticket.",
                     icon: (
                       <Star className="fill-yellow-500 text-yellow-500" />
                     ),
@@ -418,7 +412,7 @@ export default function SignalsPage() {
                 </div>
                 <p className="text-xs font-medium leading-relaxed text-amber-800 dark:text-amber-400">
                   <strong>One chart:</strong> TradingView only. Expand for full
-                  screen. Copy Entry / TP / SL from the panel under the chart.
+                  screen when you need more space.
                 </p>
               </div>
             </div>
@@ -434,7 +428,7 @@ export default function SignalsPage() {
                       Circle
                     </h3>
                     <p className="mb-6 text-sm text-blue-50 opacity-90">
-                      Instant mobile alerts for every high-probability trade
+                      Instant mobile alerts for every high- setup trade
                       setup.
                     </p>
                     <Button
