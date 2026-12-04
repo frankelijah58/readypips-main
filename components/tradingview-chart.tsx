@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useId } from 'react';
+import { useEffect, useRef, useId, useState, useCallback } from 'react';
 import Image from 'next/image';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Maximize2, Minimize2 } from 'lucide-react';
 
 interface TradingViewChartProps {
   symbol?: string;
@@ -23,7 +23,7 @@ declare global {
 }
 
 export function TradingViewChart({
-  symbol = 'FX:EURUSD',
+  symbol = 'OANDA:XAUUSD',
   width = '100%',
   height = 480,
   theme = 'dark',
@@ -33,8 +33,10 @@ export function TradingViewChart({
   className = '',
 }: TradingViewChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const reactId = useId().replace(/:/g, '');
   const containerId = `tv_chart_${reactId}`;
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -88,57 +90,111 @@ export function TradingViewChart({
         containerRef.current.innerHTML = '';
       }
     };
-  }, [symbol, width, height, theme, interval, containerId]);
+  }, [symbol, width, height, theme, interval, containerId, expanded]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpanded(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = expanded ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [expanded]);
+
+  const toggleExpand = useCallback(() => {
+    setExpanded((v) => !v);
+  }, []);
+
+  const chartHeight = expanded
+    ? 'calc(100vh - 56px)'
+    : typeof height === 'number'
+      ? `${height}px`
+      : height;
 
   return (
     <div
-      className={`relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-black ${className}`}
-      style={{ height: typeof height === 'number' ? `${height}px` : height }}
+      ref={shellRef}
+      className={
+        expanded
+          ? 'fixed inset-0 z-[100] flex flex-col bg-black'
+          : `relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-black ${className}`
+      }
+      style={expanded ? undefined : { height: chartHeight }}
     >
-      <div
-        ref={containerRef}
-        id={containerId}
-        className="tradingview-widget-container h-full w-full"
-      />
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-black/90 px-3 py-2">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 text-green-400" />
+          <span className="text-[11px] font-bold text-green-300">
+            ReadyPips · {symbol} · Free indicator
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={toggleExpand}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+          title={expanded ? 'Exit fullscreen' : 'Expand chart'}
+        >
+          {expanded ? (
+            <>
+              <Minimize2 className="h-3.5 w-3.5" />
+              Exit full screen
+            </>
+          ) : (
+            <>
+              <Maximize2 className="h-3.5 w-3.5" />
+              Expand
+            </>
+          )}
+        </button>
+      </div>
 
-      {showWatermark && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-2 opacity-[0.12]">
+      <div
+        className="relative flex-1"
+        style={{ height: expanded ? chartHeight : `calc(${typeof height === 'number' ? height + 'px' : height} - 40px)` }}
+      >
+        <div
+          ref={containerRef}
+          id={containerId}
+          className="tradingview-widget-container h-full w-full"
+        />
+
+        {showWatermark && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-2 opacity-[0.12]">
+              <Image
+                src="/readypips_ico.png"
+                alt="ReadyPips"
+                width={120}
+                height={120}
+                className="object-contain"
+              />
+              <span className="text-2xl font-black tracking-[0.3em] text-white uppercase">
+                Ready Pips
+              </span>
+            </div>
+          </div>
+        )}
+
+        {showWatermark && (
+          <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 backdrop-blur-sm">
             <Image
               src="/readypips_ico.png"
               alt="ReadyPips"
-              width={120}
-              height={120}
+              width={18}
+              height={18}
               className="object-contain"
             />
-            <span className="text-2xl font-black tracking-[0.3em] text-white uppercase">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
               Ready Pips
             </span>
           </div>
-        </div>
-      )}
-
-      {showWatermark && (
-        <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 backdrop-blur-sm">
-          <Image
-            src="/readypips_ico.png"
-            alt="ReadyPips"
-            width={18}
-            height={18}
-            className="object-contain"
-          />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
-            Ready Pips
-          </span>
-        </div>
-      )}
-
-      {/* Free for everyone */}
-      <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-green-500/40 bg-green-500/15 px-3 py-1 backdrop-blur-md">
-        <Sparkles className="h-3.5 w-3.5 text-green-400" />
-        <span className="text-[11px] font-bold text-green-300">
-          ReadyPips Indicator Active · Free
-        </span>
+        )}
       </div>
     </div>
   );
