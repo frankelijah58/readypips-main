@@ -7,7 +7,6 @@ import {
   Loader2,
   RefreshCw,
   Target,
-  Shield,
   Copy,
   Check,
 } from "lucide-react";
@@ -76,21 +75,6 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
 
   const isBuy = latest?.type === "buy";
   const isSell = latest?.type === "sell";
-  const side = isBuy ? "BUY" : isSell ? "SELL" : null;
-
-  const fullTradeText =
-    latest && side
-      ? [
-          `ReadyPips ${side}`,
-          `Symbol: ${symbol}`,
-          `Entry: ${fmt(latest.price)}`,
-          latest.tpLevel != null ? `TP: ${fmt(latest.tpLevel)}` : null,
-          latest.slLevel != null ? `SL: ${fmt(latest.slLevel)}` : null,
-          latest.message ? `Note: ${latest.message}` : null,
-        ]
-          .filter(Boolean)
-          .join("\n")
-      : "";
 
   return (
     <div className="mt-4">
@@ -230,35 +214,6 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
                 {copiedKey === "sl" ? "Copied" : "Copy"}
               </button>
             </div>
-          </div>
-        )}
-
-        {latest && (isBuy || isSell) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => copyText("all", fullTradeText)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-800 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
-            >
-              {copiedKey === "all" ? (
-                <Check className="h-3.5 w-3.5 text-green-500" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              {copiedKey === "all"
-                ? "Trade levels copied"
-                : "Copy all (Entry + TP + SL)"}
-            </button>
-            {latest.tpLevel != null && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-green-600/15 px-2.5 py-1 text-xs font-bold text-green-700 dark:text-green-300">
-                <Target className="h-3.5 w-3.5" /> TP {fmt(latest.tpLevel)}
-              </span>
-            )}
-            {latest.slLevel != null && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-red-600/15 px-2.5 py-1 text-xs font-bold text-red-700 dark:text-red-300">
-                <Shield className="h-3.5 w-3.5" /> SL {fmt(latest.slLevel)}
-              </span>
-            )}
           </div>
         )}
 
