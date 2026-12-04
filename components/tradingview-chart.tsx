@@ -16,16 +16,10 @@ interface TradingViewChartProps {
   className?: string;
 }
 
-declare global {
-  interface Window {
-    TradingView: any;
-  }
-}
-
 export function TradingViewChart({
   symbol = 'OANDA:XAUUSD',
   width = '100%',
-  height = 480,
+  height = 560,
   theme = 'dark',
   interval = '15',
   premium = true,
@@ -33,15 +27,29 @@ export function TradingViewChart({
   className = '',
 }: TradingViewChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
   const reactId = useId().replace(/:/g, '');
   const containerId = `tv_chart_${reactId}`;
   const [expanded, setExpanded] = useState(false);
+  const lastSymbolRef = useRef<string>('');
 
+  // Mount / remount widget ONLY when symbol, theme, or interval changes — not on expand
   useEffect(() => {
     if (!containerRef.current) return;
 
+    // Skip redundant rebuild if same config already painted
+    const key = `${symbol}|${theme}|${interval}`;
+    if (lastSymbolRef.current === key && containerRef.current.childNodes.length > 0) {
+      return;
+    }
+    lastSymbolRef.current = key;
+
     containerRef.current.innerHTML = '';
+
+    const widgetHost = document.createElement('div');
+    widgetHost.className = 'tradingview-widget-container__widget';
+    widgetHost.style.height = '100%';
+    widgetHost.style.width = '100%';
+    containerRef.current.appendChild(widgetHost);
 
     const script = document.createElement('script');
     script.src =
@@ -49,20 +57,12 @@ export function TradingViewChart({
     script.type = 'text/javascript';
     script.async = true;
 
-    const studies = [
-      'RSI@tv-basicstudies',
-      'MASimple@tv-basicstudies',
-      'MACD@tv-basicstudies',
-    ];
-
     script.innerHTML = JSON.stringify({
       autosize: true,
-      width: width,
-      height: height,
-      symbol: symbol,
-      interval: interval,
+      symbol,
+      interval,
       timezone: 'Africa/Nairobi',
-      theme: theme,
+      theme,
       style: '1',
       locale: 'en',
       enable_publishing: false,
@@ -74,23 +74,33 @@ export function TradingViewChart({
           : 'rgba(230, 236, 243, 0.5)',
       hide_top_toolbar: false,
       hide_legend: false,
-      save_image: false,
+      save_image: true,
       hide_side_toolbar: false,
       allow_symbol_change: true,
       calendar: false,
       support_host: 'https://www.tradingview.com',
-      container_id: containerId,
-      studies,
+      // Built-in studies only (fast). Custom Pine cannot run inside public embed.
+      studies: [
+        'RSI@tv-basicstudies',
+        'MASimple@tv-basicstudies',
+        'MACD@tv-basicstudies',
+      ],
+      withdateranges: true,
+      details: false,
+      hotlist: false,
+      show_popup_button: false,
     });
 
     containerRef.current.appendChild(script);
 
     return () => {
+      // cleanup on symbol change / unmount
       if (containerRef.current) {
         containerRef.current.innerHTML = '';
       }
+      lastSymbolRef.current = '';
     };
-  }, [symbol, width, height, theme, interval, containerId, expanded]);
+  }, [symbol, theme, interval]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -101,9 +111,10 @@ export function TradingViewChart({
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = expanded ? 'hidden' : '';
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = expanded ? 'hidden' : prev || '';
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = prev || '';
     };
   }, [expanded]);
 
@@ -111,33 +122,29 @@ export function TradingViewChart({
     setExpanded((v) => !v);
   }, []);
 
-  const chartHeight = expanded
-    ? 'calc(100vh - 56px)'
-    : typeof height === 'number'
-      ? `${height}px`
-      : height;
+  const normalHeight =
+    typeof height === 'number' ? `${height}px` : height;
 
   return (
     <div
-      ref={shellRef}
       className={
         expanded
           ? 'fixed inset-0 z-[100] flex flex-col bg-black'
-          : `relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-black ${className}`
+          : `relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-black dark:border-gray-800 ${className}`
       }
-      style={expanded ? undefined : { height: chartHeight }}
+      style={expanded ? undefined : { height: normalHeight }}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-black/90 px-3 py-2">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-green-400" />
-          <span className="text-[11px] font-bold text-green-300">
-            ReadyPips · {symbol} · Free indicator
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-black/90 px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-green-400" />
+          <span className="truncate text-[11px] font-bold text-green-300">
+            ReadyPips · {symbol} · TradingView
           </span>
         </div>
         <button
           type="button"
           onClick={toggleExpand}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
           title={expanded ? 'Exit fullscreen' : 'Expand chart'}
         >
           {expanded ? (
@@ -154,27 +161,26 @@ export function TradingViewChart({
         </button>
       </div>
 
-      <div
-        className="relative flex-1"
-        style={{ height: expanded ? chartHeight : `calc(${typeof height === 'number' ? height + 'px' : height} - 40px)` }}
-      >
+      {/* Widget area — size changes on expand without destroying the iframe */}
+      <div className="relative min-h-0 flex-1" style={{ height: expanded ? 'calc(100vh - 44px)' : '100%' }}>
         <div
           ref={containerRef}
           id={containerId}
-          className="tradingview-widget-container h-full w-full"
+          className="tradingview-widget-container absolute inset-0 h-full w-full"
         />
 
         {showWatermark && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <div className="flex flex-col items-center gap-2 opacity-[0.12]">
+            <div className="flex flex-col items-center gap-2 opacity-[0.1]">
               <Image
                 src="/readypips_ico.png"
                 alt="ReadyPips"
-                width={120}
-                height={120}
+                width={100}
+                height={100}
                 className="object-contain"
+                priority={false}
               />
-              <span className="text-2xl font-black tracking-[0.3em] text-white uppercase">
+              <span className="text-xl font-black uppercase tracking-[0.3em] text-white">
                 Ready Pips
               </span>
             </div>
@@ -186,8 +192,8 @@ export function TradingViewChart({
             <Image
               src="/readypips_ico.png"
               alt="ReadyPips"
-              width={18}
-              height={18}
+              width={16}
+              height={16}
               className="object-contain"
             />
             <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
