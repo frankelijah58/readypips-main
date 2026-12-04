@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Lock,
   Zap,
   Globe,
   MessageCircle,
@@ -14,8 +13,6 @@ import {
   Sparkles,
   Star,
   Activity,
-  Copy,
-  Check,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,7 +58,6 @@ export default function SignalsPage() {
     "whop" | "binance" | "mpesa"
   >("whop");
   const [selectedSymbol, setSelectedSymbol] = useState("BINANCE:BTCUSDT");
-  const [copiedPine, setCopiedPine] = useState(false);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -96,32 +92,6 @@ export default function SignalsPage() {
 
   const hasAccess =
     subscriptionStatus === "active" && subscriptionType !== "free";
-
-  const copyReadyPipsPine = async () => {
-    try {
-      const res = await fetch("/api/indicators/readypips");
-      const data = await res.json();
-      if (!data?.success || !data?.source) {
-        throw new Error(data?.message || "Failed to load strategy");
-      }
-      await navigator.clipboard.writeText(data.source);
-      setCopiedPine(true);
-      toast({
-        title: "Janestradescom / RP v6 copied",
-        description:
-          "Paste into TradingView Pine Editor. BUY/SELL markers work on any pair.",
-        duration: 4000,
-      });
-      setTimeout(() => setCopiedPine(false), 2500);
-    } catch (err: any) {
-      toast({
-        title: "Copy failed",
-        description: err?.message || "Could not copy indicator source",
-        variant: "destructive",
-        duration: 4000,
-      });
-    }
-  };
 
   const handlePlanSelect = async (plan: {
     planId: string;
@@ -324,8 +294,7 @@ export default function SignalsPage() {
                 Advanced Chart + ReadyPips Indicator
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Pine-logic BUY / SELL markers on chart · speed & win-rate tested
-                live
+                Free BUY / SELL markers on chart · copy Entry, TP & SL below
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -341,18 +310,6 @@ export default function SignalsPage() {
                 ))}
               </select>
 
-              <button
-                type="button"
-                onClick={copyReadyPipsPine}
-                className="inline-flex items-center gap-2 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-2.5 text-sm font-bold text-green-600 transition hover:bg-green-500/20 dark:text-green-400"
-              >
-                {copiedPine ? (
-                  <Check className="h-4 w-4" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-                {copiedPine ? "Copied" : "Copy Pine"}
-              </button>
               <button
                 type="button"
                 onClick={() =>
@@ -371,7 +328,6 @@ export default function SignalsPage() {
             </div>
           </div>
 
-          {/* TradingView reference chart */}
           <Card className="bg-white dark:bg-gray-950 border-gray-200 dark:border-gray-800 overflow-hidden shadow-lg mb-4">
             <CardContent className="p-0">
               <TradingViewChart
@@ -385,7 +341,6 @@ export default function SignalsPage() {
             </CardContent>
           </Card>
 
-          {/* Pine-logic chart with BUY/SELL markers + effectiveness */}
           <ReadyPipsSignalChart symbol={selectedSymbol} />
 
           <ReadyPipsSignalPanel symbol={selectedSymbol} />
@@ -409,23 +364,23 @@ export default function SignalsPage() {
 
                 {[
                   {
-                    title: "TradingView Login",
-                    desc: "Open your TradingView desktop or web app.",
+                    title: "Open signals page",
+                    desc: "Pick any market pair from the dropdown above the chart.",
                     icon: <Globe />,
                   },
                   {
-                    title: "Open Charts",
-                    desc: "Open any market pair — strategy auto-adapts via symbol ticker.",
+                    title: "Read the indicator chart",
+                    desc: "Green BUY and red SELL markers show where the strategy fires.",
                     icon: <BarChart3 />,
                   },
                   {
-                    title: "Indicators Menu",
-                    desc: "Click the Indicators button on the top bar.",
+                    title: "Copy Entry / TP / SL",
+                    desc: "Use the copy buttons under the chart for entry, take-profit, and stop-loss.",
                     icon: <PlusCircle />,
                   },
                   {
-                    title: "Paste Pine v6",
-                    desc: "Use Copy Pine on this page, paste in Pine Editor, Add to chart.",
+                    title: "Trade your broker",
+                    desc: "Paste levels into MetaTrader, TradingView, or your broker ticket.",
                     icon: (
                       <Star className="fill-yellow-500 text-yellow-500" />
                     ),
@@ -467,10 +422,9 @@ export default function SignalsPage() {
                   <Clock className="h-5 w-5 text-amber-600" />
                 </div>
                 <p className="text-xs text-amber-800 dark:text-amber-400 font-medium leading-relaxed">
-                  <strong>On this website:</strong> BUY/SELL markers are drawn
-                  with the same Pine logic on the signal chart below TradingView.
-                  For native Pine arrows, use <strong>Copy Pine</strong> →
-                  TradingView Pine Editor.
+                  <strong>On this website:</strong> BUY/SELL markers and Entry /
+                  TP / SL levels update from live candles. Copy the levels below
+                  the chart into your trading platform.
                 </p>
               </div>
             </div>
