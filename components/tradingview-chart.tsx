@@ -55,6 +55,7 @@ export function TradingViewChart({
     script.type = 'text/javascript';
     script.async = true;
 
+    // Default: clean chart only (no RSI/MA/MACD). Users add indicators on TV.com.
     script.innerHTML = JSON.stringify({
       autosize: true,
       symbol,
@@ -77,11 +78,7 @@ export function TradingViewChart({
       allow_symbol_change: true,
       calendar: false,
       support_host: 'https://www.tradingview.com',
-      studies: [
-        'RSI@tv-basicstudies',
-        'MASimple@tv-basicstudies',
-        'MACD@tv-basicstudies',
-      ],
+      studies: [],
       withdateranges: true,
       details: false,
       hotlist: false,
@@ -172,7 +169,7 @@ export function TradingViewChart({
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
           <span className="truncate text-[11px] font-bold text-amber-200/90">
-            ReadyPips · {symbol} · TradingView
+            ReadyPips · {symbol} · Chart only
           </span>
         </div>
         <button
