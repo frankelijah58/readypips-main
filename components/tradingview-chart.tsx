@@ -32,11 +32,9 @@ export function TradingViewChart({
   const [expanded, setExpanded] = useState(false);
   const lastSymbolRef = useRef<string>('');
 
-  // Mount / remount widget ONLY when symbol, theme, or interval changes — not on expand
   useEffect(() => {
     if (!containerRef.current) return;
 
-    // Skip redundant rebuild if same config already painted
     const key = `${symbol}|${theme}|${interval}`;
     if (lastSymbolRef.current === key && containerRef.current.childNodes.length > 0) {
       return;
@@ -79,7 +77,6 @@ export function TradingViewChart({
       allow_symbol_change: true,
       calendar: false,
       support_host: 'https://www.tradingview.com',
-      // Built-in studies only (fast). Custom Pine cannot run inside public embed.
       studies: [
         'RSI@tv-basicstudies',
         'MASimple@tv-basicstudies',
@@ -94,7 +91,6 @@ export function TradingViewChart({
     containerRef.current.appendChild(script);
 
     return () => {
-      // cleanup on symbol change / unmount
       if (containerRef.current) {
         containerRef.current.innerHTML = '';
       }
@@ -134,17 +130,59 @@ export function TradingViewChart({
       }
       style={expanded ? undefined : { height: normalHeight }}
     >
+      <style jsx>{`
+        @keyframes gold-glow {
+          0%,
+          100% {
+            box-shadow:
+              0 0 6px rgba(251, 191, 36, 0.45),
+              0 0 14px rgba(245, 158, 11, 0.35),
+              0 0 22px rgba(234, 179, 8, 0.2);
+            border-color: rgba(251, 191, 36, 0.65);
+          }
+          50% {
+            box-shadow:
+              0 0 12px rgba(251, 191, 36, 0.85),
+              0 0 28px rgba(245, 158, 11, 0.55),
+              0 0 42px rgba(234, 179, 8, 0.35);
+            border-color: rgba(252, 211, 77, 0.95);
+          }
+        }
+        .expand-gold-glow {
+          animation: gold-glow 2s ease-in-out infinite;
+          background: linear-gradient(
+            135deg,
+            rgba(251, 191, 36, 0.2),
+            rgba(180, 83, 9, 0.25)
+          );
+          border: 1px solid rgba(251, 191, 36, 0.7);
+          color: #fde68a;
+        }
+        .expand-gold-glow:hover {
+          background: linear-gradient(
+            135deg,
+            rgba(251, 191, 36, 0.35),
+            rgba(217, 119, 6, 0.4)
+          );
+          color: #fffbeb;
+        }
+      `}</style>
+
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-black/90 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-green-400" />
-          <span className="truncate text-[11px] font-bold text-green-300">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <span className="truncate text-[11px] font-bold text-amber-200/90">
             ReadyPips · {symbol} · TradingView
           </span>
         </div>
         <button
           type="button"
           onClick={toggleExpand}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+          className={
+            expanded
+              ? 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/20'
+              : 'expand-gold-glow inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors'
+          }
           title={expanded ? 'Exit fullscreen' : 'Expand chart'}
         >
           {expanded ? (
@@ -154,15 +192,17 @@ export function TradingViewChart({
             </>
           ) : (
             <>
-              <Maximize2 className="h-3.5 w-3.5" />
+              <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
               Expand
             </>
           )}
         </button>
       </div>
 
-      {/* Widget area — size changes on expand without destroying the iframe */}
-      <div className="relative min-h-0 flex-1" style={{ height: expanded ? 'calc(100vh - 44px)' : '100%' }}>
+      <div
+        className="relative min-h-0 flex-1"
+        style={{ height: expanded ? 'calc(100vh - 44px)' : '100%' }}
+      >
         <div
           ref={containerRef}
           id={containerId}
