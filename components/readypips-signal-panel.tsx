@@ -34,7 +34,6 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [latest, setLatest] = useState<Signal | null>(null);
-  const [signals, setSignals] = useState<Signal[]>([]);
   const [lastPrice, setLastPrice] = useState<number | null>(null);
   const [source, setSource] = useState<string>("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -44,13 +43,12 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
     setError(null);
     try {
       const res = await fetch(
-        `/api/signals/analyze?symbol=${encodeURIComponent(symbol)}`,
+        `/api/signals/analyze?symbol=${encodeURIComponent(symbol)}&chart=0`,
         { cache: "no-store" }
       );
       const data = await res.json();
       if (!data.success) throw new Error(data.message || "Failed");
       setLatest(data.latestSignal || null);
-      setSignals(data.signals || []);
       setLastPrice(data.lastPrice ?? null);
       setSource(data.source || "");
     } catch (e: any) {
@@ -95,7 +93,7 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
       : "";
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="mt-4">
       <div
         className={`rounded-2xl border p-4 ${
           isBuy
@@ -118,7 +116,7 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
             )}
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
-                ReadyPips indicator · Free for everyone
+                ReadyPips levels · Free
               </p>
               <h3 className="text-xl font-black tracking-tight">
                 {loading
@@ -137,7 +135,8 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
               )}
               {lastPrice != null && (
                 <p className="mt-0.5 text-xs text-gray-500">
-                  Last price: {fmt(lastPrice)} · Source: {source}
+                  Last price: {fmt(lastPrice)}
+                  {source ? ` · ${source}` : ""}
                 </p>
               )}
             </div>
@@ -155,7 +154,6 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
           </Button>
         </div>
 
-        {/* Copyable Entry / TP / SL */}
         {latest && (isBuy || isSell) && (
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-2.5">
@@ -194,8 +192,7 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
                 type="button"
                 disabled={latest.tpLevel == null}
                 onClick={() =>
-                  latest.tpLevel != null &&
-                  copyText("tp", fmt(latest.tpLevel))
+                  latest.tpLevel != null && copyText("tp", fmt(latest.tpLevel))
                 }
                 className="inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-green-700 disabled:opacity-40"
               >
@@ -221,8 +218,7 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
                 type="button"
                 disabled={latest.slLevel == null}
                 onClick={() =>
-                  latest.slLevel != null &&
-                  copyText("sl", fmt(latest.slLevel))
+                  latest.slLevel != null && copyText("sl", fmt(latest.slLevel))
                 }
                 className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-40"
               >
@@ -249,7 +245,9 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
-              {copiedKey === "all" ? "Trade levels copied" : "Copy all (Entry + TP + SL)"}
+              {copiedKey === "all"
+                ? "Trade levels copied"
+                : "Copy all (Entry + TP + SL)"}
             </button>
             {latest.tpLevel != null && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-green-600/15 px-2.5 py-1 text-xs font-bold text-green-700 dark:text-green-300">
@@ -266,40 +264,6 @@ export function ReadyPipsSignalPanel({ symbol }: { symbol: string }) {
 
         {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
       </div>
-
-      {signals.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-800">
-          <div className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-900">
-            Recent signals on chart pair
-          </div>
-          <ul className="max-h-48 divide-y divide-gray-100 overflow-y-auto dark:divide-gray-800">
-            {[...signals].reverse().map((s, i) => (
-              <li
-                key={`${s.type}-${s.time}-${i}`}
-                className="flex items-center justify-between gap-3 px-4 py-2 text-sm"
-              >
-                <span
-                  className={`font-bold ${
-                    s.type === "buy"
-                      ? "text-green-600"
-                      : s.type === "sell"
-                      ? "text-red-600"
-                      : "text-gray-500"
-                  }`}
-                >
-                  {s.type.replace("_", " ").toUpperCase()}
-                </span>
-                <span className="truncate text-gray-700 dark:text-gray-300">
-                  {s.message}
-                </span>
-                <span className="font-mono text-xs text-gray-500">
-                  {fmt(s.price)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }
