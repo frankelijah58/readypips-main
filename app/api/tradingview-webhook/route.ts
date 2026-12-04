@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getDatabase } from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -6,41 +7,65 @@ export const runtime = "nodejs";
 /**
  * TradingView Alert Webhook
  *
- * URL to paste in TradingView → Create Alert → Notifications → Webhook URL:
- *   https://YOUR_DOMAIN/api/tradingview-webhook
+ * URL: https://www.readypips.com/api/tradingview-webhook
  *
- * Prerequisites on TradingView:
- *   1. Enable 2FA (Profile → Security)
- *   2. Paid plan required for webhooks
- *   3. Alert message can be plain text or JSON
- *
- * Example alert message (JSON):
- * {
- *   "secret": "optional-shared-secret",
- *   "ticker": "{{ticker}}",
- *   "action": "buy",
- *   "price": "{{close}}",
- *   "time": "{{timenow}}",
- *   "interval": "{{interval}}",
- *   "message": "ReadyPips BUY"
- * }
+ * Alerts are stored in MongoDB (collection: tradingview_alerts)
+ * so GET /recent works across serverless instances.
  */
 
-// In-memory ring buffer of last alerts (survives until serverless instance recycles)
-const recentAlerts: Array<{
-  at: string;
+const COLLECTION = "tradingview_alerts";
+const MAX_STORED = 200;
+
+async function saveAlert(doc: {
+  at: Date;
   payload: unknown;
   contentType: string | null;
-}> = [];
-const MAX_RECENT = 50;
+  rawPreview: string;
+}) {
+  try {
+    const db = await getDatabase();
+    const col = db.collection(COLLECTION);
+    await col.insertOne(doc);
+    // Keep collection small
+    const count = await col.countDocuments();
+    if (count > MAX_STORED) {
+      const extra = count - MAX_STORED;
+      const old = await col
+        .find({})
+        .sort({ at: 1 })
+        .limit(extra)
+        .project({ _id: 1 })
+        .toArray();
+      if (old.length) {
+        await col.deleteMany({ _id: { $in: old.map((o) => o._id) } });
+      }
+    }
+    return true;
+  } catch (e) {
+    console.error("[TradingView webhook] persist failed", e);
+    return false;
+  }
+}
 
-function pushAlert(payload: unknown, contentType: string | null) {
-  recentAlerts.unshift({
-    at: new Date().toISOString(),
-    payload,
-    contentType,
-  });
-  if (recentAlerts.length > MAX_RECENT) recentAlerts.length = MAX_RECENT;
+async function listRecent(limit = 20) {
+  try {
+    const db = await getDatabase();
+    const rows = await db
+      .collection(COLLECTION)
+      .find({})
+      .sort({ at: -1 })
+      .limit(limit)
+      .toArray();
+    return rows.map((r) => ({
+      id: String(r._id),
+      at: r.at instanceof Date ? r.at.toISOString() : r.at,
+      payload: r.payload,
+      contentType: r.contentType ?? null,
+    }));
+  } catch (e) {
+    console.error("[TradingView webhook] list failed", e);
+    return [];
+  }
 }
 
 function ok(extra: Record<string, unknown> = {}) {
@@ -58,6 +83,7 @@ function ok(extra: Record<string, unknown> = {}) {
 }
 
 export async function GET() {
+  const recent = await listRecent(20);
   return NextResponse.json(
     {
       success: true,
@@ -66,14 +92,15 @@ export async function GET() {
       service: "readypips-tradingview",
       path: "/api/tradingview-webhook",
       method: "POST",
-      recentCount: recentAlerts.length,
-      recent: recentAlerts.slice(0, 10),
+      storage: "mongodb",
+      recentCount: recent.length,
+      recent,
       timestamp: new Date().toISOString(),
       setup: {
         step1: "Enable 2FA on TradingView (Profile → Security)",
         step2: "Open chart with indicator → Alt+A (Option+A on Mac)",
         step3:
-          "Notifications tab → check Webhook URL → paste this endpoint URL",
+          "Notifications tab → check Webhook URL → paste https://www.readypips.com/api/tradingview-webhook",
         step4: "Create alert → verify Log tab shows HTTP 200",
       },
     },
@@ -92,7 +119,6 @@ export async function POST(req: NextRequest) {
       try {
         payload = JSON.parse(raw);
       } catch {
-        // TradingView often sends plain text alert messages
         payload = { text: raw };
       }
     }
@@ -100,7 +126,6 @@ export async function POST(req: NextRequest) {
     payload = null;
   }
 
-  // Optional shared secret (set TRADINGVIEW_WEBHOOK_SECRET in env)
   const expected = process.env.TRADINGVIEW_WEBHOOK_SECRET;
   if (expected) {
     const provided =
@@ -112,7 +137,6 @@ export async function POST(req: NextRequest) {
         ? String((payload as { secret?: string }).secret || "")
         : "");
     if (provided !== expected) {
-      // Still return 200 quickly if you prefer TV not to retry — here we reject
       return NextResponse.json(
         {
           success: false,
@@ -124,17 +148,26 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  pushAlert(payload, contentType);
-  console.log("[TradingView webhook]", JSON.stringify(payload)?.slice(0, 500));
+  const saved = await saveAlert({
+    at: new Date(),
+    payload,
+    contentType,
+    rawPreview: raw.slice(0, 2000),
+  });
 
-  // Respond fast — TradingView expects HTTP 200
+  console.log(
+    "[TradingView webhook]",
+    saved ? "saved" : "not-saved",
+    JSON.stringify(payload)?.slice(0, 500)
+  );
+
   return ok({
     received: payload,
     bytes: raw.length,
+    saved,
   });
 }
 
-// Some clients probe with OPTIONS
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
