@@ -34,8 +34,8 @@ function mapToYahoo(symbol: string): string | null {
 }
 
 async function fetchBinanceCandles(pair: string): Promise<Candle[]> {
-  const url = `https://api.binance.com/api/v3/klines?symbol=${pair}&interval=15m&limit=300`;
-  const res = await fetch(url, { next: { revalidate: 30 } });
+  const url = `https://api.binance.com/api/v3/klines?symbol=${pair}&interval=15m&limit=200`;
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Binance error ${res.status}`);
   const rows = (await res.json()) as any[];
   return rows.map((r) => ({
@@ -48,10 +48,9 @@ async function fetchBinanceCandles(pair: string): Promise<Candle[]> {
 }
 
 async function fetchYahooCandles(ticker: string): Promise<Candle[]> {
-  // Dynamic import so build still works if package resolves late
   const yahooFinance = (await import("yahoo-finance2")).default;
   const end = new Date();
-  const start = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const start = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
   const result = await yahooFinance.chart(ticker, {
     period1: start,
     period2: end,
@@ -70,8 +69,10 @@ async function fetchYahooCandles(ticker: string): Promise<Candle[]> {
 }
 
 export async function GET(req: NextRequest) {
+  const t0 = Date.now();
   try {
     const symbol = req.nextUrl.searchParams.get("symbol") || "BINANCE:BTCUSDT";
+    const includeChart = req.nextUrl.searchParams.get("chart") !== "0";
     const binance = mapToBinance(symbol);
     const yahoo = mapToYahoo(symbol);
 
@@ -85,17 +86,29 @@ export async function GET(req: NextRequest) {
       candles = await fetchYahooCandles(yahoo);
       source = `yahoo:${yahoo}`;
     } else {
-      // Fallback: try BTC so UI always has something to show
       candles = await fetchBinanceCandles("BTCUSDT");
       source = "binance:BTCUSDT(fallback)";
     }
 
+    const tFetch = Date.now();
     const strategy = new ReadyPipsStrategy();
     const result = strategy.analyze(candles);
+    const tDone = Date.now();
 
     const latest =
       [...result.signals].reverse().find((s) => s.type === "buy" || s.type === "sell") ||
       null;
+
+    // Slim candles for chart (last 100)
+    const chartCandles = includeChart
+      ? candles.slice(-100).map((c) => ({
+          time: c.time,
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+        }))
+      : undefined;
 
     return NextResponse.json({
       success: true,
@@ -107,8 +120,15 @@ export async function GET(req: NextRequest) {
       zigzagCount: result.zigzagCount,
       lastPrice: result.lastPrice,
       latestSignal: latest,
-      signals: result.signals.slice(-20),
+      signals: result.signals,
       patterns: result.patterns,
+      stats: result.stats,
+      candles: chartCandles,
+      timing: {
+        fetchMs: tFetch - t0,
+        analyzeMs: tDone - tFetch,
+        totalMs: tDone - t0,
+      },
       timestamp: new Date().toISOString(),
     });
   } catch (error: any) {
@@ -118,6 +138,7 @@ export async function GET(req: NextRequest) {
         success: false,
         status: "error",
         message: error?.message || "Analysis failed",
+        timing: { totalMs: Date.now() - t0 },
       },
       { status: 500 }
     );
