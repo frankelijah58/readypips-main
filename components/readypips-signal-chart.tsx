@@ -46,6 +46,13 @@ type Timing = {
   totalMs: number;
 };
 
+function fmt(n: number | undefined | null) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  if (Math.abs(n) >= 100) return n.toFixed(2);
+  if (Math.abs(n) >= 1) return n.toFixed(4);
+  return n.toFixed(6);
+}
+
 export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,86 +92,138 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
     return () => clearInterval(id);
   }, [symbol]);
 
+  const entrySignals = useMemo(
+    () => signals.filter((s) => (s.type === "buy" || s.type === "sell") && s.time),
+    [signals]
+  );
+
   const series = useMemo(() => {
     const ohlc = candles.map((c) => ({
       x: new Date(c.time),
       y: [c.open, c.high, c.low, c.close],
     }));
+    return [{ name: "Price", type: "candlestick", data: ohlc }];
+  }, [candles]);
 
-    const buys = signals
-      .filter((s) => s.type === "buy" && s.time)
-      .map((s) => ({ x: new Date(s.time!), y: s.price }));
-
-    const sells = signals
-      .filter((s) => s.type === "sell" && s.time)
-      .map((s) => ({ x: new Date(s.time!), y: s.price }));
-
-    return [
-      { name: "Price", type: "candlestick", data: ohlc },
-      { name: "BUY", type: "scatter", data: buys },
-      { name: "SELL", type: "scatter", data: sells },
-    ];
-  }, [candles, signals]);
-
-  const options = useMemo(
-    () =>
-      ({
-        chart: {
-          type: "candlestick" as const,
-          background: "transparent",
-          toolbar: { show: true },
-          animations: { enabled: false },
-          fontFamily: "inherit",
+  const options = useMemo(() => {
+    const pointAnnotations = entrySignals.map((s) => ({
+      x: new Date(s.time!).getTime(),
+      y: s.price,
+      marker: {
+        size: 8,
+        fillColor: s.type === "buy" ? "#22c55e" : "#ef4444",
+        strokeColor: "#ffffff",
+        strokeWidth: 2,
+        shape: "circle",
+      },
+      label: {
+        borderColor: s.type === "buy" ? "#22c55e" : "#ef4444",
+        offsetY: s.type === "buy" ? 24 : -18,
+        style: {
+          color: "#fff",
+          background: s.type === "buy" ? "#16a34a" : "#dc2626",
+          fontSize: "11px",
+          fontWeight: 700,
         },
-        theme: { mode: "dark" as const },
-        title: {
-          text: "ReadyPips BUY / SELL (Pine logic)",
-          style: { color: "#e5e7eb", fontSize: "13px" },
-        },
-        xaxis: {
-          type: "datetime" as const,
-          labels: { style: { colors: "#9ca3af" } },
-        },
-        yaxis: {
-          tooltip: { enabled: true },
-          labels: {
-            style: { colors: "#9ca3af" },
-            formatter: (v: number) =>
-              typeof v === "number"
-                ? v > 100
-                  ? v.toFixed(2)
-                  : v.toFixed(5)
-                : String(v),
+        text: s.type === "buy" ? "BUY" : "SELL",
+      },
+    }));
+
+    const yAnnotations: any[] = [];
+    if (latest?.tpLevel != null) {
+      yAnnotations.push({
+        y: latest.tpLevel,
+        borderColor: "#22c55e",
+        strokeDashArray: 4,
+        label: {
+          text: `TP ${fmt(latest.tpLevel)}`,
+          style: {
+            color: "#fff",
+            background: "#16a34a",
+            fontSize: "10px",
+            fontWeight: 700,
           },
         },
-        grid: { borderColor: "#1f2937" },
-        plotOptions: {
-          candlestick: {
-            colors: {
-              upward: "#22c55e",
-              downward: "#ef4444",
-            },
+      });
+    }
+    if (latest?.slLevel != null) {
+      yAnnotations.push({
+        y: latest.slLevel,
+        borderColor: "#ef4444",
+        strokeDashArray: 4,
+        label: {
+          text: `SL ${fmt(latest.slLevel)}`,
+          style: {
+            color: "#fff",
+            background: "#dc2626",
+            fontSize: "10px",
+            fontWeight: 700,
           },
         },
-        stroke: { width: [1, 0, 0] },
-        markers: {
-          size: [0, 10, 10],
-          shape: "triangle" as const,
-          colors: ["#64748b", "#22c55e", "#ef4444"],
-          strokeWidth: 0,
-          hover: { sizeOffset: 2 },
+      });
+    }
+    if (latest?.price != null && (latest.type === "buy" || latest.type === "sell")) {
+      yAnnotations.push({
+        y: latest.price,
+        borderColor: "#3b82f6",
+        strokeDashArray: 2,
+        label: {
+          text: `ENTRY ${fmt(latest.price)}`,
+          style: {
+            color: "#fff",
+            background: "#2563eb",
+            fontSize: "10px",
+            fontWeight: 700,
+          },
         },
-        legend: {
-          labels: { colors: "#d1d5db" },
+      });
+    }
+
+    return {
+      chart: {
+        type: "candlestick",
+        background: "transparent",
+        toolbar: { show: true },
+        animations: { enabled: false },
+        fontFamily: "inherit",
+      },
+      theme: { mode: "dark" },
+      title: {
+        text:
+          entrySignals.length > 0
+            ? `ReadyPips · ${entrySignals.length} signal(s) marked`
+            : "ReadyPips · scanning for patterns…",
+        style: { color: "#e5e7eb", fontSize: "13px" },
+      },
+      xaxis: {
+        type: "datetime",
+        labels: { style: { colors: "#9ca3af" } },
+      },
+      yaxis: {
+        tooltip: { enabled: true },
+        labels: {
+          style: { colors: "#9ca3af" },
+          formatter: (v: number) => fmt(v),
         },
-        tooltip: {
-          shared: true,
-          theme: "dark",
+      },
+      grid: { borderColor: "#1f2937" },
+      plotOptions: {
+        candlestick: {
+          colors: {
+            upward: "#22c55e",
+            downward: "#ef4444",
+          },
         },
-        colors: ["#64748b", "#22c55e", "#ef4444"],
-      }) as any,
-    []
-  );
+      },
+      annotations: {
+        points: pointAnnotations,
+        yaxis: yAnnotations,
+      },
+      tooltip: {
+        theme: "dark",
+      },
+    } as any;
+  }, [entrySignals, latest]);
 
   const isBuy = latest?.type === "buy";
   const isSell = latest?.type === "sell";
@@ -200,13 +259,13 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
         </div>
         <div className="rounded-xl border border-green-500/30 bg-green-500/5 p-3">
           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-green-600">
-            <TrendingUp className="h-3.5 w-3.5" /> Entries
+            <TrendingUp className="h-3.5 w-3.5" /> Markers
           </div>
           <p className="mt-1 text-lg font-black text-green-700 dark:text-green-400">
-            {stats?.totalEntries ?? 0}
+            {entrySignals.length}
           </p>
           <p className="text-[10px] text-gray-500">
-            open: {stats?.openTrades ?? 0}
+            open trades: {stats?.openTrades ?? 0}
           </p>
         </div>
         <div
@@ -230,13 +289,7 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
                 : "text-gray-500"
             }`}
           >
-            {loading
-              ? "…"
-              : isBuy
-              ? "BUY"
-              : isSell
-              ? "SELL"
-              : "WAIT"}
+            {loading ? "…" : isBuy ? "BUY" : isSell ? "SELL" : "WAIT"}
           </p>
           <p className="truncate text-[10px] text-gray-500">
             {latest?.message || source || "—"}
@@ -247,7 +300,7 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-[#0b0f14] dark:border-gray-800">
         <div className="flex items-center justify-between border-b border-gray-800 px-4 py-2">
           <p className="text-xs font-bold text-gray-300">
-            Indicator on chart · green ▲ BUY · red ▼ SELL
+            Free indicator on chart · green BUY · red SELL · blue ENTRY · TP/SL lines
           </p>
           <Button
             size="sm"
@@ -265,9 +318,7 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
           </Button>
         </div>
 
-        {error && (
-          <p className="px-4 py-3 text-sm text-red-400">{error}</p>
-        )}
+        {error && <p className="px-4 py-3 text-sm text-red-400">{error}</p>}
 
         {loading && candles.length === 0 ? (
           <div className="flex h-[360px] items-center justify-center text-gray-500">
@@ -280,7 +331,7 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
               options={options}
               series={series as any}
               type="candlestick"
-              height={380}
+              height={400}
               width="100%"
             />
           </div>
@@ -288,6 +339,12 @@ export function ReadyPipsSignalChart({ symbol }: { symbol: string }) {
           <div className="flex h-[200px] items-center justify-center text-sm text-gray-500">
             No candle data for this symbol
           </div>
+        )}
+
+        {entrySignals.length === 0 && !loading && candles.length > 0 && (
+          <p className="border-t border-gray-800 px-4 py-2 text-center text-xs text-gray-500">
+            No BUY/SELL markers in this window yet — patterns still forming. Try BTC/USDT or another pair.
+          </p>
         )}
       </div>
     </div>
