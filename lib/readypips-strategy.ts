@@ -19,6 +19,16 @@ export type Signal = {
   patterns?: { name: string; type: string }[];
   message: string;
   time?: number;
+  outcome?: "tp" | "sl" | "open";
+};
+
+export type StrategyStats = {
+  totalEntries: number;
+  closedTrades: number;
+  wins: number;
+  losses: number;
+  winRate: number | null;
+  openTrades: number;
 };
 
 type Ratios = { xab: number; xad: number; abc: number; bcd: number };
@@ -191,6 +201,7 @@ export class ReadyPipsStrategy {
     patterns: { name: string; type: string }[];
     lastPrice: number | null;
     zigzagCount: number;
+    stats: StrategyStats;
   } {
     this.state = {
       inBuyTrade: false,
@@ -201,8 +212,23 @@ export class ReadyPipsStrategy {
       sellSlLevel: null,
     };
 
+    const emptyStats: StrategyStats = {
+      totalEntries: 0,
+      closedTrades: 0,
+      wins: 0,
+      losses: 0,
+      winRate: null,
+      openTrades: 0,
+    };
+
     if (!candles?.length) {
-      return { signals: [], patterns: [], lastPrice: null, zigzagCount: 0 };
+      return {
+        signals: [],
+        patterns: [],
+        lastPrice: null,
+        zigzagCount: 0,
+        stats: emptyStats,
+      };
     }
 
     const zigzagPoints = this.calculateZigzag(candles);
@@ -212,6 +238,7 @@ export class ReadyPipsStrategy {
         patterns: [],
         lastPrice: candles[candles.length - 1].close,
         zigzagCount: zigzagPoints.length,
+        stats: emptyStats,
       };
     }
 
@@ -223,6 +250,7 @@ export class ReadyPipsStrategy {
         patterns: [],
         lastPrice: candles[candles.length - 1].close,
         zigzagCount: zigzagPoints.length,
+        stats: emptyStats,
       };
     }
 
@@ -235,8 +263,11 @@ export class ReadyPipsStrategy {
     );
 
     const signals: Signal[] = [];
-    // Walk last portion of history for realistic signal timeline
-    const start = Math.max(5, candles.length - 80);
+    let wins = 0;
+    let losses = 0;
+    let totalEntries = 0;
+
+    const start = Math.max(5, candles.length - 120);
     for (let i = start; i < candles.length; i++) {
       const slice = candles.slice(0, i + 1);
       const zz = this.calculateZigzag(slice);
@@ -261,6 +292,7 @@ export class ReadyPipsStrategy {
       const bearish = pats.filter((p) => p.type === "bearish");
 
       if (bullish.length && candle.close <= entry && !this.state.inBuyTrade) {
+        totalEntries++;
         signals.push({
           type: "buy",
           price: candle.close,
@@ -269,27 +301,33 @@ export class ReadyPipsStrategy {
           patterns: bullish,
           message: `BUY — ${bullish.map((p) => p.name).join(", ")}`,
           time: candle.time,
+          outcome: "open",
         });
         this.state.inBuyTrade = true;
         this.state.buyTpLevel = tp;
         this.state.buySlLevel = sl;
       }
 
-      if (
-        this.state.inBuyTrade &&
-        (candle.high >= (this.state.buyTpLevel as number) ||
-          candle.low <= (this.state.buySlLevel as number))
-      ) {
-        signals.push({
-          type: "buy_close",
-          price: candle.close,
-          message: "BUY exit",
-          time: candle.time,
-        });
-        this.state.inBuyTrade = false;
+      if (this.state.inBuyTrade) {
+        const hitTp = candle.high >= (this.state.buyTpLevel as number);
+        const hitSl = candle.low <= (this.state.buySlLevel as number);
+        if (hitTp || hitSl) {
+          const outcome: "tp" | "sl" = hitTp && !hitSl ? "tp" : hitSl && !hitTp ? "sl" : hitTp ? "tp" : "sl";
+          if (outcome === "tp") wins++;
+          else losses++;
+          signals.push({
+            type: "buy_close",
+            price: candle.close,
+            message: outcome === "tp" ? "BUY exit TP" : "BUY exit SL",
+            time: candle.time,
+            outcome,
+          });
+          this.state.inBuyTrade = false;
+        }
       }
 
       if (bearish.length && candle.close >= entry && !this.state.inSellTrade) {
+        totalEntries++;
         signals.push({
           type: "sell",
           price: candle.close,
@@ -298,32 +336,49 @@ export class ReadyPipsStrategy {
           patterns: bearish,
           message: `SELL — ${bearish.map((p) => p.name).join(", ")}`,
           time: candle.time,
+          outcome: "open",
         });
         this.state.inSellTrade = true;
         this.state.sellTpLevel = tp;
         this.state.sellSlLevel = sl;
       }
 
-      if (
-        this.state.inSellTrade &&
-        (candle.low <= (this.state.sellTpLevel as number) ||
-          candle.high >= (this.state.sellSlLevel as number))
-      ) {
-        signals.push({
-          type: "sell_close",
-          price: candle.close,
-          message: "SELL exit",
-          time: candle.time,
-        });
-        this.state.inSellTrade = false;
+      if (this.state.inSellTrade) {
+        const hitTp = candle.low <= (this.state.sellTpLevel as number);
+        const hitSl = candle.high >= (this.state.sellSlLevel as number);
+        if (hitTp || hitSl) {
+          const outcome: "tp" | "sl" = hitTp && !hitSl ? "tp" : hitSl && !hitTp ? "sl" : hitTp ? "tp" : "sl";
+          if (outcome === "tp") wins++;
+          else losses++;
+          signals.push({
+            type: "sell_close",
+            price: candle.close,
+            message: outcome === "tp" ? "SELL exit TP" : "SELL exit SL",
+            time: candle.time,
+            outcome,
+          });
+          this.state.inSellTrade = false;
+        }
       }
     }
+
+    const closedTrades = wins + losses;
+    const openTrades =
+      (this.state.inBuyTrade ? 1 : 0) + (this.state.inSellTrade ? 1 : 0);
 
     return {
       signals,
       patterns,
       lastPrice: candles[candles.length - 1].close,
       zigzagCount: zigzagPoints.length,
+      stats: {
+        totalEntries,
+        closedTrades,
+        wins,
+        losses,
+        winRate: closedTrades > 0 ? Math.round((wins / closedTrades) * 1000) / 10 : null,
+        openTrades,
+      },
     };
   }
 }
