@@ -428,7 +428,7 @@ export default function SignalsPage() {
                       Circle
                     </h3>
                     <p className="mb-6 text-sm text-blue-50 opacity-90">
-                      Instant mobile alerts for every high- setup trade
+                      Instant mobile alerts for every high-probability trade
                       setup.
                     </p>
                     <Button
