@@ -28,9 +28,6 @@ import { ReadyPipsSignalChart } from "@/components/readypips-signal-chart";
 import { useToast } from "@/hooks/use-toast";
 
 const SYMBOLS = [
-  { value: "BINANCE:BTCUSDT", label: "BTC/USDT" },
-  { value: "BINANCE:ETHUSDT", label: "ETH/USDT" },
-  { value: "BINANCE:SOLUSDT", label: "SOL/USDT" },
   { value: "OANDA:XAUUSD", label: "XAU/USD (Gold)" },
   { value: "OANDA:XAGUSD", label: "XAG/USD (Silver)" },
   { value: "FX:EURUSD", label: "EUR/USD" },
@@ -43,6 +40,9 @@ const SYMBOLS = [
   { value: "FX:EURGBP", label: "EUR/GBP" },
   { value: "FX:EURJPY", label: "EUR/JPY" },
   { value: "FX:GBPJPY", label: "GBP/JPY" },
+  { value: "BINANCE:BTCUSDT", label: "BTC/USDT" },
+  { value: "BINANCE:ETHUSDT", label: "ETH/USDT" },
+  { value: "BINANCE:SOLUSDT", label: "SOL/USDT" },
   { value: "NASDAQ:AAPL", label: "AAPL" },
   { value: "NASDAQ:TSLA", label: "TSLA" },
   { value: "INDEX:US30", label: "US30" },
@@ -57,7 +57,7 @@ export default function SignalsPage() {
   const [selectedProvider, setSelectedProvider] = useState<
     "whop" | "binance" | "mpesa"
   >("whop");
-  const [selectedSymbol, setSelectedSymbol] = useState("BINANCE:BTCUSDT");
+  const [selectedSymbol, setSelectedSymbol] = useState("OANDA:XAUUSD");
 
   const { toast } = useToast();
   const router = useRouter();
@@ -294,7 +294,8 @@ export default function SignalsPage() {
                 Advanced Chart + ReadyPips Indicator
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Free BUY / SELL markers on chart · copy Entry, TP & SL below
+                Default: XAU/USD (Gold) · expand chart to full screen · copy
+                Entry, TP & SL
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -364,23 +365,23 @@ export default function SignalsPage() {
 
                 {[
                   {
-                    title: "Open signals page",
-                    desc: "Pick any market pair from the dropdown above the chart.",
+                    title: "Gold chart loads by default",
+                    desc: "XAU/USD opens first. Switch pair anytime from the dropdown.",
                     icon: <Globe />,
                   },
                   {
-                    title: "Read the indicator chart",
-                    desc: "Green BUY and red SELL markers show where the strategy fires.",
+                    title: "Expand the chart",
+                    desc: "Use Expand for full-screen view. Press Esc to exit.",
                     icon: <BarChart3 />,
                   },
                   {
                     title: "Copy Entry / TP / SL",
-                    desc: "Use the copy buttons under the chart for entry, take-profit, and stop-loss.",
+                    desc: "Copy levels under the indicator chart into your broker.",
                     icon: <PlusCircle />,
                   },
                   {
                     title: "Trade your broker",
-                    desc: "Paste levels into MetaTrader, TradingView, or your broker ticket.",
+                    desc: "Paste levels into MetaTrader, TradingView, or your ticket.",
                     icon: (
                       <Star className="fill-yellow-500 text-yellow-500" />
                     ),
@@ -422,9 +423,8 @@ export default function SignalsPage() {
                   <Clock className="h-5 w-5 text-amber-600" />
                 </div>
                 <p className="text-xs text-amber-800 dark:text-amber-400 font-medium leading-relaxed">
-                  <strong>On this website:</strong> BUY/SELL markers and Entry /
-                  TP / SL levels update from live candles. Copy the levels below
-                  the chart into your trading platform.
+                  <strong>Tip:</strong> Expand the chart for a larger view, then
+                  copy Entry / TP / SL from the panel below into your platform.
                 </p>
               </div>
             </div>
