@@ -23,6 +23,7 @@ import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-context";
 import PricingPlans from "@/components/pricing-plans";
 import { TradingViewChart } from "@/components/tradingview-chart";
+import { ReadyPipsIndicatorChart } from "@/components/readypips-indicator-chart";
 import { useToast } from "@/hooks/use-toast";
 
 const SYMBOLS = [
@@ -284,10 +285,10 @@ export default function SignalsPage() {
             <div>
               <h2 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-white">
                 <BarChart3 className="h-6 w-6 text-green-600" />
-                TradingView Chart
+                Advanced chart + ReadyPips indicator
               </h2>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Single chart · default XAU/USD (Gold) · Expand for full screen
+                TradingView tools · indicator markers below · browser alerts
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -321,7 +322,7 @@ export default function SignalsPage() {
             </div>
           </div>
 
-          <Card className="overflow-hidden border-gray-200 bg-white shadow-lg dark:border-gray-800 dark:bg-gray-950">
+          <Card className="mb-4 overflow-hidden border-gray-200 bg-white shadow-lg dark:border-gray-800 dark:bg-gray-950">
             <CardContent className="p-0">
               <TradingViewChart
                 symbol={selectedSymbol}
@@ -333,6 +334,9 @@ export default function SignalsPage() {
               />
             </CardContent>
           </Card>
+
+          {/* Custom indicator display (BUY/SELL) — TV embed cannot run Pine */}
+          <ReadyPipsIndicatorChart symbol={selectedSymbol} />
         </section>
 
         {hasAccess ? (
@@ -358,13 +362,13 @@ export default function SignalsPage() {
                     icon: <Globe />,
                   },
                   {
-                    title: "Expand the chart",
-                    desc: "Use Expand for full-screen TradingView. Press Esc to exit.",
+                    title: "Read indicator markers",
+                    desc: "BUY/SELL on the ReadyPips chart under TradingView.",
                     icon: <BarChart3 />,
                   },
                   {
-                    title: "Open on TradingView",
-                    desc: "Use the green button to open the same pair on TradingView.com.",
+                    title: "Enable browser alerts",
+                    desc: "Click Enable alerts on the indicator chart for desktop notifications.",
                     icon: <PlusCircle />,
                   },
                   {
@@ -411,8 +415,12 @@ export default function SignalsPage() {
                   <Clock className="h-5 w-5 text-amber-600" />
                 </div>
                 <p className="text-xs font-medium leading-relaxed text-amber-800 dark:text-amber-400">
-                  <strong>One chart:</strong> TradingView only. Expand for full
-                  screen when you need more space.
+                  <strong>Admin:</strong> edit Pine at{" "}
+                  <a className="underline" href="/admin/pine-ide">
+                    /admin/pine-ide
+                  </a>
+                  . Public TV embed cannot run custom Pine; markers use the
+                  ReadyPips indicator chart.
                 </p>
               </div>
             </div>
